@@ -6,6 +6,7 @@
     "postinstall": "prisma generate",
     "dev": "next dev",
     "build": "next build",
+    "build:gh-pages": "node scripts/gh-pages-pre.mjs && node scripts/gh-pages-build.mjs",
     "start": "next start",
     "lint": "next lint",
     "db:generate": "prisma generate",

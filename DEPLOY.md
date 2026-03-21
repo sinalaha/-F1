@@ -1,15 +1,58 @@
-# Деплой: GitHub + Vercel
+# Деплой: GitHub + Vercel / GitHub Pages
 
 Репозиторий: [AI_Delivery_Audit](https://github.com/NickolasCage52/AI_Delivery_Audit)
 
-## Отличие от GitHub Pages
+## GitHub Pages (GitHub Actions) — статическая витрина
 
-| | GitHub Pages | Vercel |
-|---|--------------|--------|
-| Подходит для | статики (HTML/React build в `gh-pages`) | **Next.js** (SSR, API Routes, middleware) |
-| Ваш проект | нужен Node-сервер + БД | Vercel собирает и хостит Next.js «из коробки» |
+Файл: [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml)
 
-Для этого приложения **Vercel — правильный выбор**.
+**Важно:** Pages отдаёт только **статические файлы**. При сборке скрипт **временно убирает** `src/app/api` и `middleware.ts`, иначе Next.js не сделает `output: export`.
+
+| На GitHub Pages | Не работает без бэкенда |
+|-----------------|-------------------------|
+| Главная, вёрстка, переходы по UI | Вход, аудиты, БД, PDF, AI |
+
+То есть это **демо-оболочка** или лендинг. **Полный продукт** — Vercel / Railway / VPS + Postgres.
+
+### Настройка в репозитории (один раз)
+
+1. GitHub → репозиторий → **Settings** → **Pages**
+2. **Build and deployment** → **Source**: **GitHub Actions** (не «Deploy from branch»).
+
+### Команды в консоли (после правок в коде)
+
+```bash
+git add .
+git commit -m "Deploy: обновление"
+git push origin main
+```
+
+Workflow запустится сам; сайт: `https://<ваш-логин>.github.io/AI_Delivery_Audit/`
+
+### Если переименуете репозиторий
+
+В `deploy-pages.yml` поменяйте `BASE_PATH: /AI_Delivery_Audit` и `NEXTAUTH_URL` на новое имя репо.
+
+### Локальная проверка статической сборки
+
+```bash
+node scripts/gh-pages-pre.mjs
+npm run build:gh-pages
+node scripts/gh-pages-restore.mjs
+```
+
+Папка `out/` — результат. После проверки **обязательно** `gh-pages-restore`, иначе пропадут API.
+
+---
+
+## Отличие: GitHub Pages vs Vercel
+
+| | GitHub Pages (эта сборка) | Vercel |
+|---|---------------------------|--------|
+| Подходит для | статический экспорт, **без API** | **Next.js** с API, БД, NextAuth |
+| Ваш проект полностью | нет | да (с `DATABASE_URL`, секретами) |
+
+Для **рабочего аудита с логином** используйте **Vercel** (и исправьте `NEXTAUTH_URL` / `NEXTAUTH_SECRET` — частая причина «Server error»).
 
 ---
 

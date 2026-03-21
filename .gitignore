@@ -40,3 +40,6 @@ yarn-error.log*
 .idea/
 *.swp
 *.swo
+
+# Локальный stash после gh-pages-pre (не коммитить)
+.gh-pages-stash/

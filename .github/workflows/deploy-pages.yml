@@ -1,0 +1,61 @@
+# Статический деплой на GitHub Pages (без API — см. DEPLOY.md)
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Prisma Client без подключения к БД
+      - name: Prepare static export
+        run: node scripts/gh-pages-pre.mjs
+
+      - name: Build Next.js static export
+        env:
+          GITHUB_PAGES: "true"
+          # Имя репозитория (если переименуете репо — поменяйте здесь и в Pages URL)
+          BASE_PATH: /AI_Delivery_Audit
+          NEXTAUTH_SECRET: build-time-placeholder-min-32-chars-ok
+          NEXTAUTH_URL: https://${{ github.repository_owner }}.github.io/AI_Delivery_Audit
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
