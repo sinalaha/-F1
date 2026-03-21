@@ -10,6 +10,7 @@ export const config = {
   matcher: [
     "/audits/:path*",
     "/admin/:path*",
+    "/api/audits",
     "/api/audits/:path*",
     "/api/ai/:path*",
     "/api/pdf/:path*",

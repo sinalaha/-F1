@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { INDUSTRY_OPTIONS } from "@/constants/scoring-weights";
 import { ArrowRight, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { parseApiJson } from "@/lib/parse-api-response";
 
 export default function NewAuditPage() {
   const router = useRouter();
@@ -47,11 +48,11 @@ export default function NewAuditPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to create audit");
+      const text = await res.text();
+      const audit = parseApiJson<{ id: string }>(text, res.status, res.ok);
+      if (!audit?.id) {
+        throw new Error("Сервер не вернул id созданного аудита");
       }
-      const audit = await res.json();
       router.push(`/audits/${audit.id}/run`);
     } catch (err) {
       setError((err as Error).message);

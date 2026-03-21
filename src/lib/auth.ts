@@ -2,6 +2,14 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/db/prisma";
+import type { Session } from "next-auth";
+
+/** id в JWT/session; без него Prisma-операции с userId падают. */
+export function getSessionUserId(session: Session | null): string | null {
+  if (!session?.user) return null;
+  const id = (session.user as { id?: string }).id;
+  return typeof id === "string" && id.length > 0 ? id : null;
+}
 
 export const authOptions: NextAuthOptions = {
   providers: [

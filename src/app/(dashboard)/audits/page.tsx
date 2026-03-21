@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn, getScoreColor, getScoreLabel } from "@/lib/utils";
 import { format } from "date-fns";
 import { ru } from "date-fns/locale";
+import { parseApiJson } from "@/lib/parse-api-response";
 
 interface AuditListItem {
   id: string;
@@ -47,12 +48,35 @@ export default function AuditsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    fetch("/api/audits")
-      .then((r) => r.json())
-      .then(setAudits)
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    (async () => {
+      setLoadError("");
+      try {
+        const r = await fetch("/api/audits");
+        const text = await r.text();
+        const data = parseApiJson<AuditListItem[] | { error?: string }>(text, r.status, r.ok);
+        if (cancelled) return;
+        if (!Array.isArray(data)) {
+          setAudits([]);
+          setLoadError("Некорректный ответ списка аудитов");
+          return;
+        }
+        setAudits(data);
+      } catch (e) {
+        if (!cancelled) {
+          setAudits([]);
+          setLoadError((e as Error).message);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const filtered = audits.filter((a) => {
@@ -88,6 +112,12 @@ export default function AuditsPage() {
           </Button>
         </Link>
       </div>
+
+      {loadError && (
+        <p className="text-sm text-destructive mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3">
+          {loadError}
+        </p>
+      )}
 
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
         <div className="relative flex-1 max-w-sm">
