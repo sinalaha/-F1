@@ -1,0 +1,233 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String
+  passwordHash  String    @map("password_hash")
+  role          String    @default("auditor")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  audits        Audit[]
+
+  @@map("users")
+}
+
+model Client {
+  id            String    @id @default(uuid())
+  companyName   String    @map("company_name")
+  contactName   String?   @map("contact_name")
+  phone         String?
+  email         String?
+  website       String?
+  industry      String?
+  notes         String?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  archivedAt    DateTime? @map("archived_at")
+  audits        Audit[]
+
+  @@map("clients")
+}
+
+model BlockTemplate {
+  id            String    @id @default(uuid())
+  slug          String    @unique
+  title         String
+  titleEn       String?   @map("title_en")
+  description   String?
+  orderIndex    Int       @map("order_index")
+  scoreDimension String   @map("score_dimension")
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  questions     QuestionTemplate[]
+  auditBlocks   AuditBlock[]
+
+  @@map("block_templates")
+}
+
+model QuestionTemplate {
+  id              String    @id @default(uuid())
+  blockId         String    @map("block_id")
+  block           BlockTemplate @relation(fields: [blockId], references: [id])
+  orderIndex      Int       @map("order_index")
+  questionNumber  Int       @map("question_number")
+  text            String
+  helpText        String?   @map("help_text")
+  answerType      String    @map("answer_type")
+  required        Boolean   @default(true)
+  options         Json?
+  calculatorTags  String[]  @map("calculator_tags")
+  scoreTags       String[]  @map("score_tags")
+  aiTags          String[]  @map("ai_tags")
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  answers         AuditAnswer[]
+
+  @@map("question_templates")
+}
+
+model Audit {
+  id                  String    @id @default(uuid())
+  userId              String    @map("user_id")
+  user                User      @relation(fields: [userId], references: [id])
+  clientId            String    @map("client_id")
+  client              Client    @relation(fields: [clientId], references: [id])
+  title               String    @default("Аудит эффективности бизнеса")
+  status              String    @default("draft")
+  periodMode          String    @default("month") @map("period_mode")
+  currentBlockIndex   Int       @default(0) @map("current_block_index")
+  progress            Float     @default(0)
+  consentAccepted     Boolean   @default(false) @map("consent_accepted")
+  consentAcceptedAt   DateTime? @map("consent_accepted_at")
+  aiSummaryStatus     String    @default("idle") @map("ai_summary_status")
+  pdfStatus           String    @default("idle") @map("pdf_status")
+  completedAt         DateTime? @map("completed_at")
+  archivedAt          DateTime? @map("archived_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  blocks              AuditBlock[]
+  answers             AuditAnswer[]
+  calculatorInputs    CalculatorInput[]
+  calculatorResults   CalculatorResult[]
+  findings            AuditFinding[]
+  aiOutputs           AiOutput[]
+  reports             GeneratedReport[]
+  events              AuditEvent[]
+
+  @@map("audits")
+}
+
+model AuditBlock {
+  id              String    @id @default(uuid())
+  auditId         String    @map("audit_id")
+  audit           Audit     @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  blockTemplateId String    @map("block_template_id")
+  blockTemplate   BlockTemplate @relation(fields: [blockTemplateId], references: [id])
+  score           Float?
+  riskLevel       String?   @map("risk_level")
+  aiSummary       String?   @map("ai_summary")
+  manualAdjustment Float?   @map("manual_adjustment")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@unique([auditId, blockTemplateId])
+  @@map("audit_blocks")
+}
+
+model AuditAnswer {
+  id              String    @id @default(uuid())
+  auditId         String    @map("audit_id")
+  audit           Audit     @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  questionId      String    @map("question_id")
+  question        QuestionTemplate @relation(fields: [questionId], references: [id])
+  value           String?
+  numericValue    Float?    @map("numeric_value")
+  selectedOptions String[]  @map("selected_options")
+  auditorNote     String?   @map("auditor_note")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@unique([auditId, questionId])
+  @@map("audit_answers")
+}
+
+model CalculatorInput {
+  id            String    @id @default(uuid())
+  auditId       String    @map("audit_id")
+  audit         Audit     @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  key           String
+  value         Float
+  source        String    @default("manual")
+  confidence    String    @default("medium")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@unique([auditId, key])
+  @@map("calculator_inputs")
+}
+
+model CalculatorResult {
+  id            String    @id @default(uuid())
+  auditId       String    @map("audit_id")
+  audit         Audit     @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  periodMode    String    @map("period_mode")
+  results       Json
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@unique([auditId, periodMode])
+  @@map("calculator_results")
+}
+
+model AuditFinding {
+  id                  String    @id @default(uuid())
+  auditId             String    @map("audit_id")
+  audit               Audit     @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  type                String
+  title               String
+  description         String?
+  priority            String
+  sourceQuestions     String[]  @map("source_questions")
+  recommendedActions  String[]  @map("recommended_actions")
+  impactMoney         Float?    @map("impact_money")
+  impactTime          Float?    @map("impact_time")
+  impactQuality       Float?    @map("impact_quality")
+  isAutoGenerated     Boolean   @default(true) @map("is_auto_generated")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  @@map("audit_findings")
+}
+
+model AiOutput {
+  id              String    @id @default(uuid())
+  auditId         String    @map("audit_id")
+  audit           Audit     @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  type            String
+  model           String
+  promptVersion   String    @default("v1") @map("prompt_version")
+  prompt          String?
+  output          Json?
+  status          String    @default("pending")
+  errorMessage    String?   @map("error_message")
+  durationMs      Int?      @map("duration_ms")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@map("ai_outputs")
+}
+
+model GeneratedReport {
+  id            String    @id @default(uuid())
+  auditId       String    @map("audit_id")
+  audit         Audit     @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  filename      String
+  filepath      String
+  version       Int       @default(1)
+  sizeBytes     Int?      @map("size_bytes")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@map("generated_reports")
+}
+
+model AuditEvent {
+  id            String    @id @default(uuid())
+  auditId       String    @map("audit_id")
+  audit         Audit     @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  type          String
+  payload       Json?
+  userId        String?   @map("user_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@map("audit_events")
+}
