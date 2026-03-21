@@ -22,17 +22,17 @@ export function formatPercent(value: number): string {
 }
 
 export function getScoreColor(score: number): string {
-  if (score < 40) return "text-chart-critical";
-  if (score < 60) return "text-chart-low";
+  if (score < 40) return "text-status-red";
+  if (score < 60) return "text-status-yellow";
   if (score < 80) return "text-chart-medium";
-  return "text-chart-high";
+  return "text-status-green";
 }
 
 export function getScoreBgColor(score: number): string {
-  if (score < 40) return "bg-chart-critical";
-  if (score < 60) return "bg-chart-low";
+  if (score < 40) return "bg-status-red";
+  if (score < 60) return "bg-status-yellow";
   if (score < 80) return "bg-chart-medium";
-  return "bg-chart-high";
+  return "bg-status-green";
 }
 
 export function getScoreLabel(score: number): string {

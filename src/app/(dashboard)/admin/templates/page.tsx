@@ -52,7 +52,7 @@ export default function TemplatesPage() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="font-display text-3xl font-bold">Шаблоны вопросов</h1>
+        <h1 className="text-3xl font-bold">Шаблоны вопросов</h1>
         <p className="text-muted-foreground mt-1">
           9 блоков, 45 вопросов. Вопросы зафиксированы и загружаются из seed-файла.
         </p>
@@ -97,8 +97,8 @@ export default function TemplatesPage() {
               <CardContent>
                 <div className="space-y-3">
                   {(block.questions || []).map((q) => (
-                    <div key={q.id} className="flex items-start gap-3 py-2 border-b border-border/40 last:border-0">
-                      <span className="text-primary font-display font-semibold text-sm w-8 flex-shrink-0">
+                    <div key={q.id} className="flex items-start gap-3 py-2 border-b border-[hsl(var(--color-border)/0.3)] last:border-0">
+                      <span className="text-primary font-mono font-semibold text-sm w-8 flex-shrink-0">
                         {q.questionNumber}.
                       </span>
                       <div className="flex-1 min-w-0">

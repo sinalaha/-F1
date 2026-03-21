@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -35,19 +35,24 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
+    <div className="min-h-screen flex items-center justify-center bg-background gradient-mesh">
       <div className="w-full max-w-sm space-y-8 px-4">
         <div className="text-center">
-          <div className="mx-auto h-12 w-12 rounded-xl bg-primary flex items-center justify-center mb-4">
-            <Zap className="h-7 w-7 text-primary-foreground" />
+          <div className="flex items-center justify-center gap-1.5 mb-8">
+            <span className="text-primary font-bold text-4xl tracking-tight">AI</span>
+            <span className="font-bold text-4xl text-foreground tracking-tight">Delivery</span>
           </div>
-          <h1 className="font-display text-2xl font-bold">AuditPro</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Войдите для продолжения</p>
+          <div className="flex items-center justify-center gap-3 mb-2">
+            <div className="h-px flex-1 bg-[hsl(var(--color-border)/0.4)]" />
+            <span className="text-[11px] text-muted-foreground uppercase tracking-[0.2em]">Аудит эффективности</span>
+            <div className="h-px flex-1 bg-[hsl(var(--color-border)/0.4)]" />
+          </div>
+          <p className="mt-6 text-sm text-muted-foreground">Войдите для продолжения</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="text-xs text-muted-foreground">Email</Label>
             <Input
               id="email"
               type="email"
@@ -58,7 +63,7 @@ export default function LoginPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Пароль</Label>
+            <Label htmlFor="password" className="text-xs text-muted-foreground">Пароль</Label>
             <Input
               id="password"
               type="password"
@@ -70,15 +75,24 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <p className="text-sm text-destructive">{error}</p>
+            <div className="rounded-lg border border-[hsl(var(--color-status-red)/0.2)] bg-[hsl(var(--color-status-red)/0.06)] px-3 py-2">
+              <p className="text-sm text-status-red">{error}</p>
+            </div>
           )}
 
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Вход..." : "Войти"}
+          <Button type="submit" className="w-full h-11" disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Вход...
+              </>
+            ) : (
+              "Войти"
+            )}
           </Button>
         </form>
 
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="text-center text-[11px] text-muted-foreground/60">
           По умолчанию: admin@audit.local / admin123
         </p>
       </div>

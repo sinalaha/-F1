@@ -3,17 +3,18 @@
 import { useAuditStore } from "@/stores/audit-store";
 import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
-import { TrendingDown, DollarSign, Clock, AlertTriangle, Calculator } from "lucide-react";
+import { TrendingDown, DollarSign, Clock, AlertTriangle, Calculator, Ban, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 
 function AnimatedNumber({ value, prefix = "" }: { value: number; prefix?: string }) {
   return (
     <motion.span
       key={Math.round(value)}
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="tabular-nums"
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      className="tabular-nums font-mono"
     >
       {prefix}{formatCurrency(value)}
     </motion.span>
@@ -30,15 +31,15 @@ interface MetricRowProps {
 
 function MetricRow({ label, value, icon: Icon, isEstimated, colorClass }: MetricRowProps) {
   return (
-    <div className="flex items-center justify-between py-2.5 border-b border-border/30 last:border-0">
+    <div className="flex items-center justify-between py-2.5 border-b border-[hsl(var(--color-border)/0.15)] last:border-0">
       <div className="flex items-center gap-2 text-sm">
-        <Icon className={cn("h-4 w-4", colorClass || "text-muted-foreground")} />
-        <span className="text-muted-foreground">
-          {isEstimated && <span className="text-chart-low mr-1">~</span>}
+        <Icon className={cn("h-3.5 w-3.5", colorClass || "text-muted-foreground")} />
+        <span className="text-muted-foreground text-[13px]">
+          {isEstimated && <span className="text-status-yellow mr-1">~</span>}
           {label}
         </span>
       </div>
-      <span className={cn("text-sm font-semibold tabular-nums", colorClass)}>
+      <span className={cn("text-sm font-semibold font-mono", colorClass)}>
         <AnimatedNumber value={value} />
       </span>
     </div>
@@ -46,13 +47,18 @@ function MetricRow({ label, value, icon: Icon, isEstimated, colorClass }: Metric
 }
 
 export function CalculatorPanel() {
-  const { calculatorResults, periodMode, setPeriodMode } = useAuditStore();
+  const { auditId, calculatorResults, periodMode, setPeriodMode } = useAuditStore();
 
   if (!calculatorResults) {
     return (
-      <div className="p-4 text-center text-muted-foreground text-sm">
-        <Calculator className="h-8 w-8 mx-auto mb-2 opacity-50" />
-        Начните заполнять вопросы для расчёта
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <div className="h-12 w-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4">
+          <Calculator className="h-6 w-6 text-primary/50" />
+        </div>
+        <p className="text-sm text-muted-foreground mb-1">Финансовая модель</p>
+        <p className="text-xs text-muted-foreground/70 max-w-[200px]">
+          Заполните данные о заявках, команде и процессах для расчёта потерь
+        </p>
       </div>
     );
   }
@@ -62,17 +68,17 @@ export function CalculatorPanel() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-display text-sm font-semibold text-foreground">Калькулятор потерь</h3>
-        <div className="flex gap-1">
+        <h3 className="text-sm font-semibold text-foreground">Финансовая модель</h3>
+        <div className="flex rounded-lg border border-[hsl(var(--color-border)/0.4)] overflow-hidden">
           {(["month", "quarter", "year"] as const).map((p) => (
             <button
               key={p}
               onClick={() => setPeriodMode(p)}
               className={cn(
-                "px-2 py-1 rounded text-xs font-medium transition-colors",
+                "px-2.5 py-1 text-[11px] font-medium transition-all",
                 periodMode === p
                   ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
               )}
             >
               {p === "month" ? "Мес" : p === "quarter" ? "Кв" : "Год"}
@@ -81,14 +87,16 @@ export function CalculatorPanel() {
         </div>
       </div>
 
-      <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-4">
-        <div className="text-xs text-destructive/70 mb-1">Общие потери за период</div>
-        <div className="text-xl font-bold text-destructive font-display">
+      {/* Total losses */}
+      <div className="rounded-lg bg-status-red/8 border border-status-red/15 p-4">
+        <div className="text-[11px] text-status-red/70 uppercase tracking-wider mb-1.5">Потери за период</div>
+        <div className="text-2xl font-bold text-status-red font-mono">
           <AnimatedNumber value={r.total_estimated_loss} prefix="~" />
         </div>
       </div>
 
-      <div className="space-y-0">
+      {/* Breakdown */}
+      <div className="rounded-lg border border-[hsl(var(--color-border)/0.3)] bg-[hsl(var(--color-bg-panel)/0.5)] px-3 py-1">
         <MetricRow label="Потеря заявок" value={r.lost_revenue} icon={TrendingDown} colorClass="text-chart-critical" isEstimated />
         <MetricRow label="Ручной труд" value={r.manual_work_cost} icon={Clock} colorClass="text-chart-low" isEstimated />
         <MetricRow label="Время собственника" value={r.owner_time_cost} icon={DollarSign} colorClass="text-chart-low" isEstimated />
@@ -96,42 +104,59 @@ export function CalculatorPanel() {
         <MetricRow label="Отчётность" value={r.reporting_cost} icon={Clock} colorClass="text-muted-foreground" isEstimated />
       </div>
 
-      <div className="rounded-lg bg-chart-high/10 border border-chart-high/20 p-4">
-        <div className="text-xs text-chart-high/70 mb-1">Экономия от автоматизации</div>
+      {/* Automation savings */}
+      <div className="rounded-lg bg-status-green/8 border border-status-green/15 p-4">
+        <div className="text-[11px] text-status-green/70 uppercase tracking-wider mb-1.5">Эффект автоматизации</div>
         <div className="flex items-baseline gap-2">
-          <span className="text-lg font-bold text-chart-high font-display">
+          <span className="text-xl font-bold text-status-green font-mono">
             <AnimatedNumber value={r.automation_saving_base} />
           </span>
-          <span className="text-xs text-muted-foreground">
-            ({formatCurrency(r.automation_saving_low)} — {formatCurrency(r.automation_saving_high)})
-          </span>
+        </div>
+        <div className="text-[11px] text-muted-foreground mt-1 font-mono">
+          {formatCurrency(r.automation_saving_low)} — {formatCurrency(r.automation_saving_high)}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg border border-border/60 p-3 text-center">
-          <div className="text-xs text-muted-foreground mb-1">ROI</div>
+      {/* ROI and Payback */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-[hsl(var(--color-border)/0.3)] bg-[hsl(var(--color-bg-panel)/0.5)] p-3 text-center">
+          <div className="text-[11px] text-muted-foreground mb-1">ROI</div>
           <div className={cn(
-            "text-lg font-bold font-display",
-            r.roi > 0 ? "text-chart-high" : "text-chart-critical"
+            "text-xl font-bold font-mono",
+            r.roi > 0 ? "text-status-green" : "text-chart-critical"
           )}>
             {Math.round(r.roi * 100)}%
           </div>
         </div>
-        <div className="rounded-lg border border-border/60 p-3 text-center">
-          <div className="text-xs text-muted-foreground mb-1">Окупаемость</div>
-          <div className="text-lg font-bold font-display text-primary">
+        <div className="rounded-lg border border-[hsl(var(--color-border)/0.3)] bg-[hsl(var(--color-bg-panel)/0.5)] p-3 text-center">
+          <div className="text-[11px] text-muted-foreground mb-1">Окупаемость</div>
+          <div className="text-xl font-bold font-mono text-primary">
             {r.payback_months.toFixed(1)} мес
           </div>
         </div>
       </div>
 
-      <div className="rounded-lg border border-chart-critical/20 bg-chart-critical/5 p-3">
-        <div className="text-xs text-muted-foreground mb-1">Цена бездействия (год)</div>
-        <div className="text-lg font-bold text-chart-critical font-display">
+      {/* Cost of inaction */}
+      <div className="rounded-lg border border-status-red/20 bg-status-red/5 p-3">
+        <div className="flex items-center gap-1.5 mb-1">
+          <Ban className="h-3 w-3 text-status-red/60" />
+          <span className="text-[11px] text-muted-foreground">Стоимость бездействия (год)</span>
+        </div>
+        <div className="text-lg font-bold text-status-red font-mono">
           <AnimatedNumber value={r.cost_of_inaction_year} prefix="~" />
         </div>
       </div>
+
+      {/* Link to full calculator */}
+      {auditId && (
+        <Link
+          href={`/audits/${auditId}/calculator`}
+          className="flex items-center justify-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors btn-press"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          Открыть полную модель
+        </Link>
+      )}
     </div>
   );
 }

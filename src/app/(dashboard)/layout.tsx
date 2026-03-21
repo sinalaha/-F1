@@ -5,17 +5,22 @@ import { signOut } from "next-auth/react";
 import { SessionProvider } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Zap, LayoutList, Plus, Settings, LogOut } from "lucide-react";
+import { LayoutList, Plus, Settings, LogOut, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 function DashboardContent({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const pathname = usePathname();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   if (status === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-pulse text-muted-foreground">Загрузка...</div>
+      <div className="min-h-screen flex items-center justify-center bg-background gradient-mesh">
+        <div className="flex items-center gap-3">
+          <div className="h-2 w-2 rounded-full bg-primary animate-save-pulse" />
+          <span className="text-sm text-muted-foreground">Загрузка...</span>
+        </div>
       </div>
     );
   }
@@ -25,7 +30,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  const isRunPage = pathname.includes("/run") || pathname.includes("/presentation");
+  const isRunPage = pathname.includes("/run") || pathname.includes("/presentation") || pathname.includes("/calculator");
 
   if (isRunPage) {
     return <>{children}</>;
@@ -39,13 +44,23 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex bg-background">
-      <aside className="w-60 border-r border-border/40 flex flex-col">
-        <div className="p-4 border-b border-border/40">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-              <Zap className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="font-display text-lg font-bold">AuditPro</span>
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      <aside className={cn(
+        "fixed inset-y-0 left-0 z-50 w-60 border-r border-[hsl(var(--color-border)/0.4)] flex flex-col bg-[hsl(var(--color-bg-panel))] transition-transform duration-200 lg:relative lg:translate-x-0",
+        sidebarOpen ? "translate-x-0" : "-translate-x-full"
+      )}>
+        <div className="p-4 border-b border-[hsl(var(--color-border)/0.3)]">
+          <Link href="/" className="flex items-center gap-1.5" onClick={() => setSidebarOpen(false)}>
+            <span className="text-primary font-bold text-lg tracking-tight">AI</span>
+            <span className="font-semibold text-lg text-foreground tracking-tight">Delivery</span>
+            <span className="text-[hsl(var(--color-border))] text-sm mx-1">/</span>
+            <span className="text-muted-foreground text-xs">Аудит</span>
           </Link>
         </div>
 
@@ -54,11 +69,12 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => setSidebarOpen(false)}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-150 btn-press",
                 pathname === item.href || pathname.startsWith(item.href + "/")
-                  ? "bg-secondary text-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                  ? "bg-[hsl(var(--color-accent)/0.08)] text-primary border border-[hsl(var(--color-accent)/0.15)]"
+                  : "text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--color-bg-elevated))] border border-transparent"
               )}
             >
               <item.icon className="h-4 w-4" />
@@ -67,25 +83,40 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-border/40">
+        <div className="p-3 border-t border-[hsl(var(--color-border)/0.3)]">
           <div className="flex items-center gap-3 px-3 py-2">
-            <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-medium">
+            <div className="h-8 w-8 rounded-full bg-[hsl(var(--color-accent)/0.08)] border border-[hsl(var(--color-accent)/0.15)] flex items-center justify-center text-xs font-semibold text-primary">
               {session.user?.name?.[0] || "A"}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate">{session.user?.name}</p>
-              <p className="text-xs text-muted-foreground truncate">{session.user?.email}</p>
+              <p className="text-[11px] text-muted-foreground truncate">{session.user?.email}</p>
             </div>
-            <button onClick={() => signOut()} className="text-muted-foreground hover:text-foreground">
+            <button
+              onClick={() => signOut()}
+              className="text-muted-foreground hover:text-foreground transition-colors"
+              title="Выйти"
+            >
               <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto">
-        <div className="p-8">{children}</div>
-      </main>
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-12 border-b border-[hsl(var(--color-border)/0.3)] flex items-center px-4 lg:hidden flex-shrink-0 glass-panel">
+          <button onClick={() => setSidebarOpen(true)} className="text-muted-foreground hover:text-foreground">
+            {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+          <div className="ml-3 flex items-center gap-1.5">
+            <span className="text-primary font-bold text-sm">AI</span>
+            <span className="font-semibold text-sm">Delivery</span>
+          </div>
+        </header>
+        <main className="flex-1 overflow-auto">
+          <div className="p-6 lg:p-8">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

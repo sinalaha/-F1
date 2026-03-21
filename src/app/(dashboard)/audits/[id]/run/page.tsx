@@ -20,7 +20,36 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  Target,
+  Users,
+  MessageSquare,
+  TrendingUp,
+  Settings,
+  Megaphone,
+  Calculator,
+  PieChart,
+  Layers,
+  Gauge,
 } from "lucide-react";
+
+const BLOCK_ICONS: Record<string, React.ElementType> = {
+  leads: Target,
+  sales: TrendingUp,
+  clients: Users,
+  communication: MessageSquare,
+  operations: Settings,
+  marketing: Megaphone,
+  analytics: PieChart,
+  scaling: Layers,
+  default: Gauge,
+};
+
+function getBlockIcon(slug: string): React.ElementType {
+  for (const key of Object.keys(BLOCK_ICONS)) {
+    if (slug.toLowerCase().includes(key)) return BLOCK_ICONS[key];
+  }
+  return BLOCK_ICONS.default;
+}
 
 interface BlockData {
   id: string;
@@ -51,6 +80,7 @@ export default function AuditRunPage() {
   const params = useParams();
   const router = useRouter();
   const auditId = params.id as string;
+  const [mobileTab, setMobileTab] = useState<"questions" | "calculator">("questions");
 
   const {
     setAuditId,
@@ -76,7 +106,6 @@ export default function AuditRunPage() {
     setAuditId(auditId);
     fetch(`/api/audits/${auditId}`)
       .then((r) => r.json())
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .then((data: any) => {
         setAudit(data);
         setBlocks(data.blocks || []);
@@ -180,7 +209,10 @@ export default function AuditRunPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="flex items-center gap-3">
+          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          <span className="text-sm text-muted-foreground">Загрузка аудита...</span>
+        </div>
       </div>
     );
   }
@@ -203,52 +235,90 @@ export default function AuditRunPage() {
   return (
     <div className="h-screen flex flex-col bg-background">
       {/* Header */}
-      <header className="h-14 border-b border-border/40 flex items-center justify-between px-4 bg-background/95 backdrop-blur-sm z-10 flex-shrink-0">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => router.push(`/audits/${auditId}`)}>
-            <ChevronLeft className="h-4 w-4 mr-1" />
-            Назад
+      <header className="h-12 border-b border-[hsl(var(--color-border)/0.3)] flex items-center justify-between px-4 glass-panel z-10 flex-shrink-0">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/audits/${auditId}`)} className="gap-1">
+            <ChevronLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">Назад</span>
           </Button>
-          <div className="h-5 w-px bg-border" />
-          <span className="text-sm font-medium truncate max-w-xs">
+          <div className="h-4 w-px bg-[hsl(var(--color-border)/0.4)]" />
+          <div className="flex items-center gap-2">
+            <span className="text-primary font-bold text-sm">AI</span>
+            <span className="font-semibold text-sm">Delivery</span>
+            <span className="text-muted-foreground text-xs">/</span>
+            <span className="text-xs text-muted-foreground hidden sm:inline">Аудит</span>
+          </div>
+          <div className="h-4 w-px bg-[hsl(var(--color-border)/0.4)] hidden sm:block" />
+          <span className="text-sm font-medium truncate max-w-[200px] hidden sm:inline">
             {audit?.client?.companyName}
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Progress value={progress} className="w-24 h-1.5" />
-            <span>{Math.round(progress)}%</span>
+            <Progress value={progress} className="w-16 sm:w-24 h-1" />
+            <span className="font-mono text-[11px]">{Math.round(progress)}%</span>
           </div>
 
           <div className="flex items-center gap-1.5">
-            {saveStatus === "saving" && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-            {saveStatus === "saved" && <CheckCircle2 className="h-3.5 w-3.5 text-chart-high" />}
+            {saveStatus === "saving" && <div className="h-2 w-2 rounded-full bg-status-yellow animate-save-pulse" />}
+            {saveStatus === "saved" && <CheckCircle2 className="h-3.5 w-3.5 text-status-green" />}
             {saveStatus === "error" && <AlertCircle className="h-3.5 w-3.5 text-destructive" />}
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[11px] text-muted-foreground hidden sm:inline">
               {saveStatus === "saving" ? "Сохранение..." : saveStatus === "saved" ? "Сохранено" : saveStatus === "error" ? "Ошибка" : ""}
             </span>
           </div>
 
-          <div className="h-5 w-px bg-border" />
+          <div className="h-4 w-px bg-[hsl(var(--color-border)/0.4)] hidden md:block" />
 
-          <Button variant="ghost" size="sm" onClick={() => router.push(`/audits/${auditId}/presentation`)}>
-            <Presentation className="h-4 w-4 mr-1" />
-            Презентация
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/audits/${auditId}/calculator`)} className="gap-1 hidden md:inline-flex">
+            <Calculator className="h-4 w-4" />
+            <span className="hidden lg:inline">Модель</span>
           </Button>
 
-          <Button variant="ghost" size="sm" onClick={() => router.push(`/audits/${auditId}/results`)}>
-            <BarChart3 className="h-4 w-4 mr-1" />
-            Результаты
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/audits/${auditId}/presentation`)} className="gap-1 hidden md:inline-flex">
+            <Presentation className="h-4 w-4" />
+            <span className="hidden lg:inline">Презентация</span>
+          </Button>
+
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/audits/${auditId}/results`)} className="gap-1">
+            <BarChart3 className="h-4 w-4" />
+            <span className="hidden lg:inline">Итоги</span>
           </Button>
         </div>
       </header>
 
+      {/* Mobile tabs */}
+      <div className="flex border-b border-[hsl(var(--color-border)/0.3)] lg:hidden flex-shrink-0">
+        <button
+          onClick={() => setMobileTab("questions")}
+          className={cn(
+            "flex-1 py-2.5 text-xs font-medium text-center transition-colors",
+            mobileTab === "questions"
+              ? "text-primary border-b-2 border-primary"
+              : "text-muted-foreground"
+          )}
+        >
+          Вопросы
+        </button>
+        <button
+          onClick={() => setMobileTab("calculator")}
+          className={cn(
+            "flex-1 py-2.5 text-xs font-medium text-center transition-colors",
+            mobileTab === "calculator"
+              ? "text-primary border-b-2 border-primary"
+              : "text-muted-foreground"
+          )}
+        >
+          Калькулятор
+        </button>
+      </div>
+
       {/* Main 3-column layout */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left sidebar — Block navigation */}
-        <aside className="w-60 border-r border-border/40 overflow-y-auto scrollbar-thin flex-shrink-0">
-          <div className="p-3 space-y-1">
+        <aside className="w-56 border-r border-[hsl(var(--color-border)/0.3)] overflow-y-auto scrollbar-thin flex-shrink-0 hidden md:block">
+          <div className="p-2.5 space-y-0.5">
             {blocks.map((block, idx) => {
               const qIds = block.blockTemplate.questions.map((q) => q.id);
               const answered = qIds.filter((id) => {
@@ -257,6 +327,8 @@ export default function AuditRunPage() {
               }).length;
               const total = qIds.length;
               const isComplete = answered === total && total > 0;
+              const isActive = idx === currentBlockIndex;
+              const BlockIcon = getBlockIcon(block.blockTemplate.slug);
 
               return (
                 <button
@@ -266,29 +338,35 @@ export default function AuditRunPage() {
                     setCurrentBlockIndex(idx);
                   }}
                   className={cn(
-                    "w-full text-left rounded-lg px-3 py-2.5 transition-colors text-sm",
-                    idx === currentBlockIndex
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                    "w-full text-left rounded-lg px-3 py-2.5 transition-all text-sm group relative",
+                    isActive
+                      ? "bg-primary/8 border border-primary/20"
+                      : "text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--color-bg-elevated))] border border-transparent"
                   )}
                 >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-medium truncate text-xs">
-                      {idx + 1}. {block.blockTemplate.title}
+                  {isActive && (
+                    <div className="absolute left-0 top-2 bottom-2 w-0.5 bg-primary rounded-full" />
+                  )}
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <BlockIcon className={cn("h-3.5 w-3.5 flex-shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+                    <span className={cn("font-medium truncate text-xs", isActive && "text-foreground")}>
+                      {block.blockTemplate.title}
                     </span>
-                    {isComplete && <Check className="h-3.5 w-3.5 text-chart-high flex-shrink-0" />}
+                    {isComplete && <Check className="h-3 w-3 text-status-green flex-shrink-0 ml-auto" />}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Progress value={(answered / total) * 100} className="h-1 flex-1" />
-                    <span className="text-[10px] text-muted-foreground">{answered}/{total}</span>
+                  <div className="flex items-center gap-2 ml-5">
+                    <Progress value={(answered / total) * 100} className="h-0.5 flex-1" />
+                    <span className="text-[10px] text-muted-foreground font-mono">{answered}/{total}</span>
                   </div>
                   {block.score !== null && (
-                    <Badge
-                      variant={block.score < 40 ? "critical" : block.score < 60 ? "warning" : block.score < 80 ? "secondary" : "success"}
-                      className="mt-1 text-[10px]"
-                    >
-                      {block.score}/100
-                    </Badge>
+                    <div className="ml-5 mt-1">
+                      <Badge
+                        variant={block.score < 40 ? "critical" : block.score < 60 ? "warning" : block.score < 80 ? "secondary" : "success"}
+                        className="text-[10px] py-0"
+                      >
+                        {block.score}/100
+                      </Badge>
+                    </div>
                   )}
                 </button>
               );
@@ -297,28 +375,31 @@ export default function AuditRunPage() {
         </aside>
 
         {/* Center pane — Questions */}
-        <main className="flex-1 overflow-y-auto scrollbar-thin">
-          <div className="max-w-2xl mx-auto px-6 py-6">
+        <main className={cn(
+          "flex-1 overflow-y-auto scrollbar-thin",
+          mobileTab !== "questions" && "hidden lg:block"
+        )}>
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6">
             <div className="mb-6">
-              <div className="flex items-center gap-2 mb-1">
-                <Badge variant="outline" className="text-xs">
+              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                <Badge variant="outline" className="text-[11px] font-mono">
                   Блок {currentBlockIndex + 1} из {blocks.length}
                 </Badge>
-                <Badge variant="outline" className="text-xs">
+                <Badge variant="outline" className="text-[11px] font-mono">
                   {blockAnswered}/{currentBlock.blockTemplate.questions.length} ответов
                 </Badge>
               </div>
-              <h2 className="font-display text-xl font-bold mt-2">
+              <h2 className="text-xl font-bold mt-2">
                 {currentBlock.blockTemplate.title}
               </h2>
               {currentBlock.blockTemplate.description && (
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
                   {currentBlock.blockTemplate.description}
                 </p>
               )}
             </div>
 
-            <div className="divide-y divide-border/40">
+            <div className="space-y-0">
               {currentBlock.blockTemplate.questions.map((question) => {
                 const answer = answers[question.id] || {};
                 return (
@@ -336,24 +417,34 @@ export default function AuditRunPage() {
               })}
             </div>
 
+            {currentBlock.blockTemplate.questions.length === 0 && (
+              <div className="text-center py-16">
+                <div className="h-12 w-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-4">
+                  <Target className="h-6 w-6 text-primary" />
+                </div>
+                <p className="text-muted-foreground text-sm">В этом блоке пока нет вопросов</p>
+              </div>
+            )}
+
             <div className="flex items-center justify-between mt-8 pb-8">
               <Button
                 variant="outline"
                 onClick={() => navigateBlock(-1)}
                 disabled={currentBlockIndex === 0}
+                className="gap-1"
               >
-                <ChevronLeft className="h-4 w-4 mr-1" />
-                Предыдущий блок
+                <ChevronLeft className="h-4 w-4" />
+                Предыдущий
               </Button>
 
               {currentBlockIndex < blocks.length - 1 ? (
-                <Button onClick={() => navigateBlock(1)}>
-                  Следующий блок
-                  <ChevronRight className="h-4 w-4 ml-1" />
+                <Button onClick={() => navigateBlock(1)} className="gap-1">
+                  Следующий
+                  <ChevronRight className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button onClick={handleComplete} className="bg-chart-high hover:bg-chart-high/90 text-white">
-                  <Check className="h-4 w-4 mr-1" />
+                <Button onClick={handleComplete} className="bg-status-green hover:bg-status-green/85 text-white gap-1">
+                  <Check className="h-4 w-4" />
                   Завершить аудит
                 </Button>
               )}
@@ -362,7 +453,10 @@ export default function AuditRunPage() {
         </main>
 
         {/* Right pane — Calculator */}
-        <aside className="w-80 border-l border-border/40 overflow-y-auto scrollbar-thin flex-shrink-0 p-4">
+        <aside className={cn(
+          "w-80 border-l border-[hsl(var(--color-border)/0.3)] overflow-y-auto scrollbar-thin flex-shrink-0 p-4 bg-[hsl(var(--color-bg-panel)/0.5)]",
+          mobileTab !== "calculator" && "hidden lg:block"
+        )}>
           <CalculatorPanel />
         </aside>
       </div>

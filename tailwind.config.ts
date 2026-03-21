@@ -1,7 +1,6 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  darkMode: ["class"],
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -50,12 +49,24 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        status: {
+          green: "hsl(var(--color-status-green))",
+          yellow: "hsl(var(--color-status-yellow))",
+          red: "hsl(var(--color-status-red))",
+        },
+        brand: {
+          bg: "hsl(var(--color-bg-base))",
+          panel: "hsl(var(--color-bg-panel))",
+          elevated: "hsl(var(--color-bg-elevated))",
+          accent: "hsl(var(--color-accent))",
+          "accent-dim": "hsl(var(--color-accent-dim))",
+        },
         chart: {
           critical: "#FF4444",
           low: "#FFB800",
           medium: "#FF8C00",
           high: "#00D084",
-          accent: "#00D4FF",
+          accent: "#8B5CF6",
         },
       },
       borderRadius: {
@@ -72,19 +83,35 @@ const config: Config = {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        "number-tick": {
+        "slide-fade-in": {
+          from: { opacity: "0", transform: "translateY(6px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "counter-up": {
           "0%": { transform: "translateY(100%)", opacity: "0" },
           "100%": { transform: "translateY(0)", opacity: "1" },
+        },
+        shimmer: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
         },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "number-tick": "number-tick 0.3s ease-out",
+        "slide-fade-in": "slide-fade-in 0.3s ease-out",
+        "counter-up": "counter-up 0.3s ease-out",
+        shimmer: "shimmer 2s linear infinite",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["DM Sans", "Inter", "system-ui", "sans-serif"],
+        sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      boxShadow: {
+        panel: "0 1px 2px 0 hsl(var(--color-bg-base) / 0.4), 0 0 0 1px hsl(var(--color-border) / 0.5)",
+        "panel-hover": "0 8px 24px 0 hsl(var(--color-bg-base) / 0.6), 0 0 0 1px hsl(var(--color-accent) / 0.12)",
+        glow: "0 0 24px hsl(var(--color-accent) / 0.2), 0 0 80px hsl(var(--color-accent) / 0.06)",
+        "glow-sm": "0 0 12px hsl(var(--color-accent) / 0.15)",
       },
     },
   },

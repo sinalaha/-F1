@@ -10,6 +10,7 @@ import { NativeSelect } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { INDUSTRY_OPTIONS } from "@/constants/scoring-weights";
 import { ArrowRight, Shield } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function NewAuditPage() {
   const router = useRouter();
@@ -61,7 +62,7 @@ export default function NewAuditPage() {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="mb-8">
-        <h1 className="font-display text-3xl font-bold">Новый аудит</h1>
+        <h1 className="text-3xl font-bold">Новый аудит</h1>
         <p className="text-muted-foreground mt-1">Заполните информацию о клиенте для начала аудита</p>
       </div>
 
@@ -83,7 +84,7 @@ export default function NewAuditPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="contactName">Контактное лицо</Label>
                 <Input
@@ -104,7 +105,7 @@ export default function NewAuditPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -157,7 +158,7 @@ export default function NewAuditPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>Период расчёта</Label>
-              <div className="flex gap-2">
+              <div className="flex rounded-lg border border-[hsl(var(--color-border)/0.4)] overflow-hidden w-fit">
                 {[
                   { value: "month", label: "Месяц" },
                   { value: "quarter", label: "Квартал" },
@@ -167,11 +168,12 @@ export default function NewAuditPage() {
                     key={p.value}
                     type="button"
                     onClick={() => updateField("periodMode", p.value)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    className={cn(
+                      "px-4 py-2 text-sm font-medium transition-all",
                       form.periodMode === p.value
                         ? "bg-primary text-primary-foreground"
-                        : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                    }`}
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                    )}
                   >
                     {p.label}
                   </button>
@@ -181,14 +183,14 @@ export default function NewAuditPage() {
           </CardContent>
         </Card>
 
-        <Card className="mb-6 border-primary/30">
+        <Card className="mb-6 border-primary/20">
           <CardContent className="p-6">
             <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={form.consentAccepted}
                 onChange={(e) => updateField("consentAccepted", e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-input"
+                className="mt-1 h-4 w-4 rounded accent-primary"
               />
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -197,7 +199,7 @@ export default function NewAuditPage() {
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Я подтверждаю согласие на обработку данных компании клиента в целях проведения
-                  аудита эффективности бизнеса. Данные хранятся на сервере агентства и не передаются третьим лицам.
+                  аудита эффективности бизнеса. Данные хранятся на сервере AI Delivery и не передаются третьим лицам.
                 </p>
               </div>
             </label>
@@ -208,9 +210,9 @@ export default function NewAuditPage() {
           <p className="text-sm text-destructive mb-4">{error}</p>
         )}
 
-        <Button type="submit" size="lg" className="w-full" disabled={loading || !form.consentAccepted}>
+        <Button type="submit" size="lg" className="w-full gap-2" disabled={loading || !form.consentAccepted}>
           {loading ? "Создание..." : "Начать аудит"}
-          <ArrowRight className="h-4 w-4 ml-2" />
+          <ArrowRight className="h-4 w-4" />
         </Button>
       </form>
     </div>

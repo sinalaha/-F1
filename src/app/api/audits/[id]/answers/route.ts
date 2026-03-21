@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { v4 as uuid } from "uuid";
+import { deriveInputsFromAnswers } from "@/lib/calculator/formulas";
+import { AuditAnswerData } from "@/types/audit";
 
 export async function POST(
   req: NextRequest,
@@ -56,6 +58,38 @@ export async function POST(
     where: { id: params.id },
     data: { progress, status: progress > 0 ? "in_progress" : "draft" },
   });
+
+  // Auto-map answers to calculator inputs
+  try {
+    const allAnswers = await prisma.auditAnswer.findMany({
+      where: { auditId: params.id },
+      include: { question: true },
+    });
+
+    const answerMap: Record<string, AuditAnswerData> = {};
+    for (const a of allAnswers) {
+      const qKey = `q-${String(a.question.questionNumber).padStart(2, "0")}`;
+      answerMap[qKey] = {
+        questionId: a.questionId,
+        value: a.value ?? undefined,
+        numericValue: a.numericValue ?? undefined,
+        selectedOptions: a.selectedOptions,
+      };
+    }
+
+    const derived = deriveInputsFromAnswers(answerMap, {});
+    for (const [key, value] of Object.entries(derived)) {
+      if (value !== undefined && !isNaN(value as number)) {
+        await prisma.calculatorInput.upsert({
+          where: { auditId_key: { auditId: params.id, key } },
+          update: { value: value as number, source: "derived_from_answers" },
+          create: { id: uuid(), auditId: params.id, key, value: value as number, source: "derived_from_answers" },
+        });
+      }
+    }
+  } catch {
+    // Non-critical: don't fail the answer save if auto-mapping has issues
+  }
 
   return NextResponse.json({ saved: results.length, progress });
 }

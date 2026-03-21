@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { Pencil } from "lucide-react";
 
 interface QuestionFieldProps {
   question: {
@@ -64,6 +65,7 @@ export function QuestionField({
             value={numericValue ?? ""}
             onChange={(e) => onChange({ numericValue: e.target.value ? Number(e.target.value) : undefined })}
             placeholder="0"
+            className="font-mono"
           />
         );
 
@@ -75,7 +77,7 @@ export function QuestionField({
               value={numericValue ?? ""}
               onChange={(e) => onChange({ numericValue: e.target.value ? Number(e.target.value) : undefined })}
               placeholder="0"
-              className="pr-8"
+              className="pr-8 font-mono"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₽</span>
           </div>
@@ -91,7 +93,7 @@ export function QuestionField({
               value={numericValue ?? ""}
               onChange={(e) => onChange({ numericValue: e.target.value ? Number(e.target.value) : undefined })}
               placeholder="0"
-              className="pr-8"
+              className="pr-8 font-mono"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
           </div>
@@ -105,7 +107,7 @@ export function QuestionField({
               value={numericValue ?? ""}
               onChange={(e) => onChange({ numericValue: e.target.value ? Number(e.target.value) : undefined })}
               placeholder="0"
-              className="pr-12"
+              className="pr-12 font-mono"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">мин</span>
           </div>
@@ -116,17 +118,17 @@ export function QuestionField({
         const max = question.answerType === "scale_1_5" ? 5 : 10;
         const current = numericValue || 0;
         return (
-          <div className="flex gap-2">
+          <div className="flex gap-1.5 flex-wrap">
             {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => onChange({ numericValue: n, value: String(n) })}
                 className={cn(
-                  "h-10 w-10 rounded-lg text-sm font-medium transition-all",
+                  "h-10 w-10 rounded-lg text-sm font-medium transition-all duration-150 border btn-press font-mono",
                   current === n
-                    ? "bg-primary text-primary-foreground scale-110"
-                    : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                    ? "bg-primary text-primary-foreground border-primary shadow-sm scale-105"
+                    : "bg-[hsl(var(--color-bg-panel))] text-muted-foreground border-[hsl(var(--color-border)/0.4)] hover:border-primary/30 hover:text-foreground"
                 )}
               >
                 {n}
@@ -138,7 +140,7 @@ export function QuestionField({
 
       case "boolean":
         return (
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             {[
               { v: "true", label: "Да" },
               { v: "false", label: "Нет" },
@@ -148,10 +150,10 @@ export function QuestionField({
                 type="button"
                 onClick={() => onChange({ value: opt.v })}
                 className={cn(
-                  "px-6 py-2 rounded-lg text-sm font-medium transition-colors",
+                  "px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 border btn-press",
                   value === opt.v
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                    : "bg-[hsl(var(--color-bg-panel))] text-muted-foreground border-[hsl(var(--color-border)/0.4)] hover:border-primary/30 hover:text-foreground"
                 )}
               >
                 {opt.label}
@@ -162,17 +164,17 @@ export function QuestionField({
 
       case "single_select":
         return (
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {(question.options || []).map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => onChange({ value: opt.value })}
                 className={cn(
-                  "w-full text-left px-4 py-3 rounded-lg text-sm transition-colors border",
+                  "w-full text-left px-4 py-3 rounded-lg text-sm transition-all duration-150 border btn-press",
                   value === opt.value
-                    ? "border-primary bg-primary/10 text-foreground"
-                    : "border-border bg-background text-muted-foreground hover:bg-secondary/50"
+                    ? "border-primary/40 bg-primary/8 text-foreground"
+                    : "border-[hsl(var(--color-border)/0.3)] bg-[hsl(var(--color-bg-panel))] text-muted-foreground hover:bg-[hsl(var(--color-bg-elevated))] hover:border-primary/20 hover:text-foreground"
                 )}
               >
                 {opt.label}
@@ -183,7 +185,7 @@ export function QuestionField({
 
       case "multi_select":
         return (
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {(question.options || []).map((opt) => {
               const isSelected = selectedOptions.includes(opt.value);
               return (
@@ -197,16 +199,16 @@ export function QuestionField({
                     onChange({ selectedOptions: next });
                   }}
                   className={cn(
-                    "w-full text-left px-4 py-3 rounded-lg text-sm transition-colors border",
+                    "w-full text-left px-4 py-3 rounded-lg text-sm transition-all duration-150 border btn-press",
                     isSelected
-                      ? "border-primary bg-primary/10 text-foreground"
-                      : "border-border bg-background text-muted-foreground hover:bg-secondary/50"
+                      ? "border-primary/40 bg-primary/8 text-foreground"
+                      : "border-[hsl(var(--color-border)/0.3)] bg-[hsl(var(--color-bg-panel))] text-muted-foreground hover:bg-[hsl(var(--color-bg-elevated))] hover:border-primary/20 hover:text-foreground"
                   )}
                 >
-                  <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex items-center gap-2.5">
                     <span className={cn(
-                      "h-4 w-4 rounded border flex items-center justify-center text-xs",
-                      isSelected ? "bg-primary border-primary text-primary-foreground" : "border-input"
+                      "h-4 w-4 rounded border flex items-center justify-center text-[10px] transition-colors",
+                      isSelected ? "bg-primary border-primary text-primary-foreground" : "border-[hsl(var(--color-border)/0.4)]"
                     )}>
                       {isSelected && "✓"}
                     </span>
@@ -230,15 +232,15 @@ export function QuestionField({
   };
 
   return (
-    <div className="py-5 border-b border-border/40 last:border-0">
+    <div className="py-5 border-b border-border/30 last:border-0">
       <div className="mb-3">
         <Label className="text-sm font-medium leading-relaxed">
-          <span className="text-primary mr-2 font-display">{question.questionNumber}.</span>
+          <span className="text-primary mr-2 font-mono text-xs">{question.questionNumber}.</span>
           {question.text}
           {question.required && <span className="text-destructive ml-1">*</span>}
         </Label>
         {question.helpText && (
-          <p className="text-xs text-muted-foreground mt-1 ml-6">{question.helpText}</p>
+          <p className="text-xs text-muted-foreground mt-1.5 ml-6 leading-relaxed">{question.helpText}</p>
         )}
       </div>
 
@@ -246,7 +248,8 @@ export function QuestionField({
 
       <div className="ml-6">
         <details className="group">
-          <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors">
+          <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors inline-flex items-center gap-1.5">
+            <Pencil className="h-3 w-3" />
             Заметка аудитора
           </summary>
           <Textarea
