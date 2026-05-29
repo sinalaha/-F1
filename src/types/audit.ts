@@ -1,5 +1,21 @@
 export type AuditStatus = "draft" | "in_progress" | "completed" | "archived";
-export type PeriodMode = "month" | "quarter" | "year";
+export type PeriodMode = "day" | "month" | "quarter" | "year";
+
+export const PERIOD_MODE_LABELS: Record<PeriodMode, string> = {
+  day: "День",
+  month: "Месяц",
+  quarter: "Квартал",
+  year: "Год",
+};
+
+export const PERIOD_MODE_SHORT_LABELS: Record<PeriodMode, string> = {
+  day: "День",
+  month: "Мес",
+  quarter: "Кв",
+  year: "Год",
+};
+
+export const PERIOD_MODES: PeriodMode[] = ["day", "month", "quarter", "year"];
 export type AiSummaryStatus = "idle" | "pending" | "ready" | "failed";
 export type PdfStatus = "idle" | "pending" | "ready" | "failed";
 

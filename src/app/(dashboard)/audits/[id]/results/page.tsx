@@ -59,10 +59,30 @@ export default function ResultsPage() {
   const [loading, setLoading] = useState(true);
   const [aiLoading, setAiLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     const res = await fetch(`/api/audits/${auditId}`);
-    const data = await res.json();
+    let data = await res.json();
+
+    const hasAnswers = Array.isArray(data?.answers) && data.answers.length > 0;
+
+    if (hasAnswers && Array.isArray(data?.blocks) && data.blocks.some((b: any) => b.score == null)) {
+      const scoreRes = await fetch(`/api/audits/${auditId}/score`, { method: "POST" });
+      if (scoreRes.ok) {
+        const res2 = await fetch(`/api/audits/${auditId}`);
+        data = await res2.json();
+      }
+    }
+
+    if (hasAnswers && !data.findings?.length) {
+      const findingsRes = await fetch(`/api/audits/${auditId}/findings`, { method: "POST" });
+      if (findingsRes.ok) {
+        const res3 = await fetch(`/api/audits/${auditId}`);
+        data = await res3.json();
+      }
+    }
+
     setAudit(data);
 
     const latestAi = data.aiOutputs?.find((o: any) => o.type === "global_summary" && o.status === "completed");
@@ -76,18 +96,31 @@ export default function ResultsPage() {
 
   const generateAi = async () => {
     setAiLoading(true);
+    setAiError(null);
     try {
-      await fetch(`/api/audits/${auditId}/score`, { method: "POST" });
-      await fetch(`/api/audits/${auditId}/findings`, { method: "POST" });
+      const scoreRes = await fetch(`/api/audits/${auditId}/score`, { method: "POST" });
+      if (!scoreRes.ok) {
+        const t = await scoreRes.text();
+        throw new Error(t || "Не удалось пересчитать оценки по блокам");
+      }
+      const findingsRes = await fetch(`/api/audits/${auditId}/findings`, { method: "POST" });
+      if (!findingsRes.ok) {
+        const t = await findingsRes.text();
+        throw new Error(t || "Не удалось собрать выводы (findings)");
+      }
       const res = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ auditId, type: "global_summary" }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(typeof data?.error === "string" ? data.error : `Ошибка AI (HTTP ${res.status})`);
+      }
       if (data.output) setAiResult(data.output);
       await loadData();
-    } catch {
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : "Не удалось сгенерировать AI-анализ");
     } finally {
       setAiLoading(false);
     }
@@ -128,23 +161,29 @@ export default function ResultsPage() {
   if (!audit) return <div className="text-center py-20 text-muted-foreground">Аудит не найден</div>;
 
   const blocks = audit.blocks || [];
-  const globalScore = blocks.length > 0
-    ? Math.round(blocks.reduce((s: number, b: any) => s + (b.score || 0), 0) / blocks.length)
-    : 0;
+  const scoredBlocks = blocks.filter((b: any) => b.score != null);
+  const globalScore =
+    scoredBlocks.length > 0
+      ? Math.round(scoredBlocks.reduce((s: number, b: any) => s + b.score, 0) / scoredBlocks.length)
+      : 0;
   const findings = audit.findings || [];
   const p1 = findings.filter((f: any) => f.priority === "p1");
   const p2 = findings.filter((f: any) => f.priority === "p2");
   const p3 = findings.filter((f: any) => f.priority === "p3");
 
-  const radarData = blocks.map((b: any) => ({
+  const radarData = blocks
+    .filter((b: any) => b.score != null)
+    .map((b: any) => ({
     subject: b.blockTemplate.title.split(" ").slice(0, 2).join(" "),
-    score: b.score || 0,
+    score: b.score,
     fullMark: 100,
   }));
 
-  const barData = blocks.map((b: any) => ({
+  const barData = blocks
+    .filter((b: any) => b.score != null)
+    .map((b: any) => ({
     name: b.blockTemplate.title,
-    score: b.score || 0,
+    score: b.score,
     fill: b.score < 40 ? "#FF4444" : b.score < 60 ? "#FFB800" : b.score < 80 ? "#FF8C00" : "#00D084",
   }));
 
@@ -175,10 +214,6 @@ export default function ResultsPage() {
           <Button variant="outline" size="sm" onClick={() => router.push(`/audits/${auditId}/presentation`)} className="gap-1 hidden sm:inline-flex">
             <Presentation className="h-4 w-4" />
             Презентация
-          </Button>
-          <Button variant="outline" size="sm" onClick={generatePdf} disabled={pdfLoading} className="gap-1">
-            {pdfLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-            {pdfLoading ? "Генерация..." : "PDF-отчёт"}
           </Button>
         </div>
       </div>
@@ -401,10 +436,20 @@ export default function ResultsPage() {
             </Button>
           </CardHeader>
           <CardContent>
+            {aiError ? (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 text-destructive px-4 py-3 text-sm mb-4">
+                {aiError}
+                <span className="block text-xs text-muted-foreground mt-2">
+                  Если нужен текст от локальной модели: установите <code className="text-xs bg-muted px-1 rounded">Ollama</code>, выполните{" "}
+                  <code className="text-xs bg-muted px-1 rounded">ollama pull &lt;модель&gt;</code> и проверьте{" "}
+                  <code className="text-xs bg-muted px-1 rounded">OLLAMA_MODEL</code> в .env — имя должно совпасть со списком <code className="text-xs bg-muted px-1 rounded">ollama list</code>.
+                </span>
+              </div>
+            ) : null}
             {aiResult ? (
               <div className="space-y-6">
                 <div>
-                  <h4 className="text-sm font-semibold mb-2">Общее заключение</h4>
+                  <h4 className="text-sm font-semibold mb-2">Общее резюме</h4>
                   <p className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
                     {aiResult.global_summary}
                   </p>

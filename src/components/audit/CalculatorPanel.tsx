@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { TrendingDown, DollarSign, Clock, AlertTriangle, Calculator, Ban, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { PERIOD_MODE_SHORT_LABELS, PERIOD_MODES } from "@/types/audit";
 
 function AnimatedNumber({ value, prefix = "" }: { value: number; prefix?: string }) {
   return (
@@ -70,7 +71,7 @@ export function CalculatorPanel() {
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">Финансовая модель</h3>
         <div className="flex rounded-lg border border-[hsl(var(--color-border)/0.4)] overflow-hidden">
-          {(["month", "quarter", "year"] as const).map((p) => (
+          {PERIOD_MODES.map((p) => (
             <button
               key={p}
               onClick={() => setPeriodMode(p)}
@@ -81,7 +82,7 @@ export function CalculatorPanel() {
                   : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
               )}
             >
-              {p === "month" ? "Мес" : p === "quarter" ? "Кв" : "Год"}
+              {PERIOD_MODE_SHORT_LABELS[p]}
             </button>
           ))}
         </div>

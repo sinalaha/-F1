@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuditStore } from "@/stores/audit-store";
 import { QuestionField } from "@/components/audit/QuestionField";
@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { computeAuditScores } from "@/lib/scoring/compute-audit-scores";
+import { hasAnswerData } from "@/lib/scoring/answer-keys";
 import {
   ChevronLeft,
   ChevronRight,
@@ -62,6 +64,7 @@ interface BlockData {
     titleEn: string | null;
     description: string | null;
     orderIndex: number;
+    scoreDimension: string;
     questions: QuestionData[];
   };
 }
@@ -196,8 +199,19 @@ export default function AuditRunPage() {
 
   const handleComplete = async () => {
     await saveAnswers();
-    await fetch(`/api/audits/${auditId}/score`, { method: "POST" });
-    await fetch(`/api/audits/${auditId}/findings`, { method: "POST" });
+    const scoreRes = await fetch(`/api/audits/${auditId}/score`, { method: "POST" });
+    if (!scoreRes.ok) {
+      window.alert(
+        "Не удалось рассчитать итоговые оценки (ошибка сервера). Откройте раздел «Результаты» — оценки подтянутся автоматически, либо проверьте лог Next.js."
+      );
+      return;
+    }
+    const findingsRes = await fetch(`/api/audits/${auditId}/findings`, { method: "POST" });
+    if (!findingsRes.ok) {
+      window.alert(
+        "Оценки сохранены, но не удалось собрать автоматические выводы. Вы всё равно можете открыть результаты и нажать «Сгенерировать анализ»."
+      );
+    }
     await fetch(`/api/audits/${auditId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -205,6 +219,29 @@ export default function AuditRunPage() {
     });
     router.push(`/audits/${auditId}/results`);
   };
+
+  const liveScores = useMemo(() => {
+    if (blocks.length === 0) return { globalScore: null as number | null, byBlockId: {} as Record<string, number> };
+
+    const scoringBlocks = blocks.map((block) => ({
+      id: block.id,
+      slug: block.blockTemplate.slug,
+      scoreDimension: block.blockTemplate.scoreDimension,
+      questions: block.blockTemplate.questions.map((q) => ({
+        id: q.id,
+        questionNumber: q.questionNumber,
+      })),
+      manualAdjustment: 0,
+    }));
+
+    const result = computeAuditScores(scoringBlocks, answers);
+    const hasAnyAnswer = Object.values(answers).some(hasAnswerData);
+
+    return {
+      globalScore: hasAnyAnswer ? result.globalScore : null,
+      byBlockId: result.byBlockId,
+    };
+  }, [blocks, answers]);
 
   if (loading) {
     return (
@@ -255,6 +292,22 @@ export default function AuditRunPage() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          {liveScores.globalScore !== null && (
+            <Badge
+              variant={
+                liveScores.globalScore < 40
+                  ? "critical"
+                  : liveScores.globalScore < 60
+                    ? "warning"
+                    : liveScores.globalScore < 80
+                      ? "secondary"
+                      : "success"
+              }
+              className="text-[11px] font-mono hidden sm:inline-flex"
+            >
+              {liveScores.globalScore}/100
+            </Badge>
+          )}
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Progress value={progress} className="w-16 sm:w-24 h-1" />
             <span className="font-mono text-[11px]">{Math.round(progress)}%</span>
@@ -329,6 +382,7 @@ export default function AuditRunPage() {
               const isComplete = answered === total && total > 0;
               const isActive = idx === currentBlockIndex;
               const BlockIcon = getBlockIcon(block.blockTemplate.slug);
+              const blockScore = answered > 0 ? liveScores.byBlockId[block.id] : null;
 
               return (
                 <button
@@ -358,13 +412,13 @@ export default function AuditRunPage() {
                     <Progress value={(answered / total) * 100} className="h-0.5 flex-1" />
                     <span className="text-[10px] text-muted-foreground font-mono">{answered}/{total}</span>
                   </div>
-                  {block.score !== null && (
+                  {blockScore !== null && blockScore !== undefined && (
                     <div className="ml-5 mt-1">
                       <Badge
-                        variant={block.score < 40 ? "critical" : block.score < 60 ? "warning" : block.score < 80 ? "secondary" : "success"}
+                        variant={blockScore < 40 ? "critical" : blockScore < 60 ? "warning" : blockScore < 80 ? "secondary" : "success"}
                         className="text-[10px] py-0"
                       >
-                        {block.score}/100
+                        {blockScore}/100
                       </Badge>
                     </div>
                   )}
@@ -388,6 +442,22 @@ export default function AuditRunPage() {
                 <Badge variant="outline" className="text-[11px] font-mono">
                   {blockAnswered}/{currentBlock.blockTemplate.questions.length} ответов
                 </Badge>
+                {liveScores.byBlockId[currentBlock.id] !== undefined && blockAnswered > 0 && (
+                  <Badge
+                    variant={
+                      liveScores.byBlockId[currentBlock.id] < 40
+                        ? "critical"
+                        : liveScores.byBlockId[currentBlock.id] < 60
+                          ? "warning"
+                          : liveScores.byBlockId[currentBlock.id] < 80
+                            ? "secondary"
+                            : "success"
+                    }
+                    className="text-[11px] font-mono"
+                  >
+                    Балл блока: {liveScores.byBlockId[currentBlock.id]}/100
+                  </Badge>
+                )}
               </div>
               <h2 className="text-xl font-bold mt-2">
                 {currentBlock.blockTemplate.title}

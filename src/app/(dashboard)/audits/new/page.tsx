@@ -161,6 +161,7 @@ export default function NewAuditPage() {
               <Label>Период расчёта</Label>
               <div className="flex rounded-lg border border-[hsl(var(--color-border)/0.4)] overflow-hidden w-fit">
                 {[
+                  { value: "day", label: "День" },
                   { value: "month", label: "Месяц" },
                   { value: "quarter", label: "Квартал" },
                   { value: "year", label: "Год" },

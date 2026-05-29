@@ -5,6 +5,10 @@ import { prisma } from "@/lib/db/prisma";
 import { v4 as uuid } from "uuid";
 import { generateWithOllama, isOllamaAvailable } from "@/lib/ai/client";
 import { buildGlobalSummaryPrompt } from "@/lib/ai/prompts";
+import {
+  aiResultMatchesLocale,
+  buildLocaleCorrectionPrompt,
+} from "@/lib/ai/locale";
 import { aiGenerationResultSchema, parseAiJsonResponse, generateFallbackSummary } from "@/lib/ai/schema";
 import { AiContext } from "@/types/ai";
 import { PeriodMode } from "@/types/audit";
@@ -36,7 +40,8 @@ export async function POST(req: NextRequest) {
 
   if (!audit) return NextResponse.json({ error: "Audit not found" }, { status: 404 });
 
-  await prisma.audit.update({ where: { id: auditId }, data: { aiSummaryStatus: "pending" } });
+  try {
+    await prisma.audit.update({ where: { id: auditId }, data: { aiSummaryStatus: "pending" } });
 
   const answersMap: Record<string, AuditAnswerData> = {};
   const answersSummary: Record<string, string> = {};
@@ -102,8 +107,19 @@ export async function POST(req: NextRequest) {
   if (available && type === "global_summary") {
     const prompt = buildGlobalSummaryPrompt(context);
     try {
-      const raw = await generateWithOllama(prompt.system, prompt.user, { maxRetries: 2 });
-      const parsed = parseAiJsonResponse(raw, aiGenerationResultSchema);
+      let raw = await generateWithOllama(prompt.system, prompt.user, {
+        maxRetries: 2,
+        temperature: 0.35,
+      });
+      let parsed = parseAiJsonResponse(raw, aiGenerationResultSchema);
+      if (parsed.success && !aiResultMatchesLocale(parsed.data)) {
+        const fix = buildLocaleCorrectionPrompt(JSON.stringify(parsed.data));
+        raw = await generateWithOllama(fix.system, fix.user, {
+          maxRetries: 1,
+          temperature: 0.2,
+        });
+        parsed = parseAiJsonResponse(raw, aiGenerationResultSchema);
+      }
       if (parsed.success) {
         outputData = parsed.data;
       } else {
@@ -146,7 +162,14 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  await prisma.audit.update({ where: { id: auditId }, data: { aiSummaryStatus: "ready" } });
+    await prisma.audit.update({ where: { id: auditId }, data: { aiSummaryStatus: "ready" } });
 
-  return NextResponse.json(aiOutput);
+    return NextResponse.json(aiOutput);
+  } catch (e) {
+    console.error("[POST /api/ai]", e);
+    await prisma.audit.update({ where: { id: auditId }, data: { aiSummaryStatus: "error" } }).catch(() => {});
+    const message =
+      e instanceof Error ? e.message : "Ошибка при генерации AI-анализа";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

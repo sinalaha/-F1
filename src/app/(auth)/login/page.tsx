@@ -35,7 +35,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background gradient-mesh">
+    <div className="min-h-screen flex items-center justify-center bg-background gradient-mesh relative">
       <div className="w-full max-w-sm space-y-8 px-4">
         <div className="text-center">
           <div className="flex items-center justify-center gap-1.5 mb-8">
@@ -44,10 +44,10 @@ export default function LoginPage() {
           </div>
           <div className="flex items-center justify-center gap-3 mb-2">
             <div className="h-px flex-1 bg-[hsl(var(--color-border)/0.4)]" />
-            <span className="text-[11px] text-muted-foreground uppercase tracking-[0.2em]">Аудит эффективности</span>
+            <span className="text-[11px] text-muted-foreground uppercase tracking-[0.2em]">Аудит бизнеса</span>
             <div className="h-px flex-1 bg-[hsl(var(--color-border)/0.4)]" />
           </div>
-          <p className="mt-6 text-sm text-muted-foreground">Войдите для продолжения</p>
+          <p className="mt-6 text-sm text-muted-foreground">Войдите для доступа к аудитам</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -69,7 +69,7 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Введите пароль"
+              placeholder="••••••••"
               required
             />
           </div>

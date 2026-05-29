@@ -23,7 +23,7 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.email || !credentials?.password) return null;
 
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+          where: { email: credentials.email.trim().toLowerCase() },
         });
 
         if (!user) return null;
@@ -49,14 +49,34 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = (user as unknown as { role: string }).role;
+        if (user.email) token.email = user.email;
       }
       return token;
     },
     async session({ session, token }) {
-      if (session.user) {
-        (session.user as unknown as { id: string; role: string }).id = token.id as string;
-        (session.user as unknown as { id: string; role: string }).role = token.role as string;
+      if (!session.user) return session;
+
+      const email =
+        typeof token.email === "string" && token.email.length > 0
+          ? token.email
+          : typeof session.user.email === "string"
+            ? session.user.email
+            : null;
+
+      if (email) {
+        const dbUser = await prisma.user.findUnique({
+          where: { email },
+          select: { id: true, role: true },
+        });
+        if (dbUser) {
+          (session.user as unknown as { id: string; role: string }).id = dbUser.id;
+          (session.user as unknown as { id: string; role: string }).role = dbUser.role;
+          return session;
+        }
       }
+
+      (session.user as unknown as { id: string; role: string }).id = token.id as string;
+      (session.user as unknown as { id: string; role: string }).role = token.role as string;
       return session;
     },
   },

@@ -30,7 +30,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  const isRunPage = pathname.includes("/run") || pathname.includes("/presentation") || pathname.includes("/calculator");
+  const isRunPage = pathname.includes("/run") || pathname.includes("/presentation") || pathname.includes("/calculator") || pathname.includes("/report");
 
   if (isRunPage) {
     return <>{children}</>;
@@ -104,13 +104,15 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-12 border-b border-[hsl(var(--color-border)/0.3)] flex items-center px-4 lg:hidden flex-shrink-0 glass-panel">
-          <button onClick={() => setSidebarOpen(true)} className="text-muted-foreground hover:text-foreground">
-            {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-          <div className="ml-3 flex items-center gap-1.5">
-            <span className="text-primary font-bold text-sm">AI</span>
-            <span className="font-semibold text-sm">Delivery</span>
+        <header className="h-12 border-b border-[hsl(var(--color-border)/0.3)] flex items-center justify-between px-4 lg:hidden flex-shrink-0 glass-panel">
+          <div className="flex items-center">
+            <button onClick={() => setSidebarOpen(true)} className="text-muted-foreground hover:text-foreground">
+              {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            <div className="ml-3 flex items-center gap-1.5">
+              <span className="text-primary font-bold text-sm">AI</span>
+              <span className="font-semibold text-sm">Delivery</span>
+            </div>
           </div>
         </header>
         <main className="flex-1 overflow-auto">

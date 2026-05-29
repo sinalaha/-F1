@@ -13,15 +13,15 @@ export interface BlockScore {
 }
 
 export function calculateBlockScore(
-  blockSlug: string,
+  templateSlug: string,
   answers: Record<string, AuditAnswerData>,
   calculatorInputs: Partial<CalculatorInputs>,
   manualAdjustment: number = 0
 ): BlockScore {
-  const rules = scoringRules[blockSlug];
+  const rules = scoringRules[templateSlug];
   if (!rules) {
     return {
-      dimension: blockSlug,
+      dimension: templateSlug,
       ruleBasedScore: 50,
       numericMetricScore: 50,
       manualAdjustment,
@@ -43,7 +43,7 @@ export function calculateBlockScore(
   ));
 
   return {
-    dimension: blockSlug,
+    dimension: templateSlug,
     ruleBasedScore,
     numericMetricScore,
     manualAdjustment: clampedManual,

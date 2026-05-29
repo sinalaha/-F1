@@ -17,8 +17,24 @@ Business efficiency audit web application for AI automation agencies. Conducts 4
 ### Prerequisites
 
 - Node.js 18+
-- PostgreSQL (running locally or via Docker)
+- PostgreSQL (running locally or via Docker — см. ниже `docker-compose`)
 - Ollama (optional, for AI summaries)
+
+### PostgreSQL через Docker
+
+Если нужна чистая БД локально:
+
+```bash
+docker compose up -d
+```
+
+В `.env` укажите (пароль совпадает с `docker-compose.yml`):
+
+```env
+DATABASE_URL="postgresql://postgres:auditpro_dev@localhost:5433/auditpro?schema=public"
+```
+
+При первом запуске контейнера выполните `npx prisma db push` и `npx prisma db seed` (см. Setup). По умолчанию Postgres в compose слушает **5433** на хосте (чтобы не конфликтовать с другим PostgreSQL на 5432). Нужен именно 5432 — поменяйте проброс в `docker-compose.yml` и остановите другой сервис.
 
 ### Setup
 
@@ -28,7 +44,7 @@ npm install
 
 # Set up environment
 cp .env.example .env
-# Edit .env with your DATABASE_URL
+# Edit .env with your DATABASE_URL (для compose — см. блок выше)
 
 # Generate Prisma client
 npx prisma generate

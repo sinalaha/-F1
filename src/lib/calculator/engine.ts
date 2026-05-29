@@ -8,9 +8,11 @@ export function calculateResults(
 ): CalculatorResults {
   const weeks = PERIOD_WEEKS[periodMode];
   const months = PERIOD_MONTHS[periodMode];
+  /** Заявки и ошибки вводятся «в месяц» — для дневного режима пропорционально уменьшаем */
+  const countScale = periodMode === "day" ? months : 1;
 
   const lost_revenue =
-    inputs.lost_leads_per_period * inputs.avg_check * inputs.conversion_rate;
+    inputs.lost_leads_per_period * inputs.avg_check * inputs.conversion_rate * countScale;
 
   const manual_work_cost =
     inputs.employee_manual_hours_per_week_per_person *
@@ -24,7 +26,7 @@ export function calculateResults(
     weeks;
 
   const error_loss =
-    inputs.error_count_per_period * inputs.average_error_cost;
+    inputs.error_count_per_period * inputs.average_error_cost * countScale;
 
   const reporting_cost =
     inputs.reporting_hours_per_week *

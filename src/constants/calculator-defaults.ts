@@ -1,4 +1,5 @@
 import { CalculatorInputs, CalculatorInputMeta } from "@/types/calculator";
+import type { PeriodMode } from "@/types/audit";
 
 export const DEFAULT_CALCULATOR_INPUTS: CalculatorInputs = {
   leads_per_period: 100,
@@ -36,13 +37,15 @@ export const CALCULATOR_INPUT_META: CalculatorInputMeta[] = [
   { key: "estimated_automation_cost", label: "Оценка стоимости автоматизации", unit: "₽", defaultValue: 300000, source: "manual", confidence: "medium", isEstimated: false },
 ];
 
-export const PERIOD_WEEKS: Record<string, number> = {
+export const PERIOD_WEEKS: Record<PeriodMode, number> = {
+  day: 1 / 7,
   month: 4,
   quarter: 13,
   year: 52,
 };
 
-export const PERIOD_MONTHS: Record<string, number> = {
+export const PERIOD_MONTHS: Record<PeriodMode, number> = {
+  day: 1 / 30,
   month: 1,
   quarter: 3,
   year: 12,

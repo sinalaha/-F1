@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { v4 as uuid } from "uuid";
 import { deriveInputsFromAnswers } from "@/lib/calculator/formulas";
+import { answerKeyFromNumber } from "@/lib/scoring/answer-keys";
+import { persistAuditScores } from "@/lib/scoring/compute-audit-scores";
 import { AuditAnswerData } from "@/types/audit";
 
 export async function POST(
@@ -68,7 +70,7 @@ export async function POST(
 
     const answerMap: Record<string, AuditAnswerData> = {};
     for (const a of allAnswers) {
-      const qKey = `q-${String(a.question.questionNumber).padStart(2, "0")}`;
+      const qKey = answerKeyFromNumber(a.question.questionNumber);
       answerMap[qKey] = {
         questionId: a.questionId,
         value: a.value ?? undefined,
@@ -91,5 +93,17 @@ export async function POST(
     // Non-critical: don't fail the answer save if auto-mapping has issues
   }
 
-  return NextResponse.json({ saved: results.length, progress });
+  let scores = null;
+  try {
+    scores = await persistAuditScores(params.id);
+  } catch {
+    // Non-critical: answer save succeeds even if score recalc fails
+  }
+
+  return NextResponse.json({
+    saved: results.length,
+    progress,
+    globalScore: scores?.globalScore ?? null,
+    blockScores: scores?.byBlockId ?? null,
+  });
 }

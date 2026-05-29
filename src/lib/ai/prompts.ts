@@ -2,19 +2,21 @@ import { AiContext } from "@/types/ai";
 
 export function buildGlobalSummaryPrompt(context: AiContext): { system: string; user: string } {
   return {
-    system: `Ты — эксперт по оптимизации бизнес-процессов и автоматизации. Ты проводишь аудит бизнеса клиента и должен написать экспертное заключение.
+    system: `Ты — эксперт по оптимизации бизнес-процессов и автоматизации. Ты проводишь аудит бизнеса клиента и пишешь экспертное заключение.
 
-Пиши на русском языке. Будь конкретен, используй цифры из предоставленных данных. Не используй общие фразы. Каждое утверждение должно опираться на данные аудита.
+ЯЗЫК: только русский. Запрещены английские формулировки в любых полях JSON (включая title и rationale в priority_actions).
 
-Ответ ОБЯЗАТЕЛЬНО верни в формате JSON:
+Будь конкретен, используй цифры из данных. Каждое утверждение должно опираться на факты аудита.
+
+Верни только JSON (пример структуры и языка):
 {
-  "global_summary": "3-5 абзацев с общим анализом бизнеса",
-  "top_problems": ["проблема 1", "проблема 2", "проблема 3"],
-  "automation_points": ["точка автоматизации 1", "точка автоматизации 2", "точка автоматизации 3"],
+  "global_summary": "По результатам аудита...",
+  "top_problems": ["Ручная обработка заявок", "Нет единой CRM"],
+  "automation_points": ["Автоматизация входящих заявок"],
   "priority_actions": [
-    { "title": "действие", "rationale": "обоснование", "priority": "p1" }
+    { "title": "Внедрить CRM-систему", "rationale": "Снизит потери заявок", "priority": "p1" }
   ],
-  "sales_transition": "убедительный абзац, ведущий к предложению внедрения автоматизации"
+  "sales_transition": "Результаты аудита показывают..."
 }`,
     user: `Данные аудита клиента:
 
@@ -28,7 +30,14 @@ ${Object.entries(context.block_scores).map(([k, v]) => `- ${k}: ${v}/100`).join(
 Ключевые риски: ${context.top_risk_flags.join(", ") || "не выявлены"}
 
 Ключевые находки:
-${context.key_findings.map((f) => `- [${f.priority.toUpperCase()}] ${f.title}${f.impactMoney ? ` (потери: ~${f.impactMoney.toLocaleString("ru-RU")} ₽)` : ""}`).join("\n")}
+${context.key_findings
+  .map(
+    (f) =>
+      `- [${f.priority.toUpperCase()}] ${f.title}${
+        f.impactMoney ? ` (потери: ~${f.impactMoney.toLocaleString("ru-RU")} ₽)` : ""
+      }`
+  )
+  .join("\n")}
 
 Финансовые показатели:
 - Общие потери (мес): ${context.calculator_summary.total_estimated_loss_month.toLocaleString("ru-RU")} ₽
@@ -38,7 +47,7 @@ ${context.key_findings.map((f) => `- [${f.priority.toUpperCase()}] ${f.title}${f
 Краткое содержание ответов:
 ${Object.entries(context.answers_summary).map(([block, summary]) => `[${block}]: ${summary}`).join("\n")}
 
-Верни ответ СТРОГО в формате JSON без markdown-блоков.`,
+Верни ответ СТРОГО в формате JSON без markdown-блоков. Все текстовые поля — только на русском языке.`,
   };
 }
 

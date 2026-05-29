@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, getSessionUserId } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { Prisma } from "@prisma/client";
 import { v4 as uuid } from "uuid";
 
 export async function GET() {
@@ -115,10 +116,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(audit, { status: 201 });
   } catch (e) {
     console.error("[POST /api/audits]", e);
-    const message =
-      e instanceof Error && e.message.includes("Can't reach database server")
-        ? "Нет связи с базой данных (PostgreSQL). Запустите БД и проверьте DATABASE_URL."
-        : "Не удалось создать аудит. Смотрите лог сервера Next.js.";
+    const msg = e instanceof Error ? e.message : "";
+    let message =
+      "Не удалось создать аудит. Смотрите лог сервера Next.js.";
+    if (msg.includes("Can't reach database server")) {
+      message =
+        "Нет связи с базой данных (PostgreSQL). Запустите БД и проверьте DATABASE_URL.";
+    } else if (/Authentication failed|credentials.*not valid|P1010/i.test(msg)) {
+      message =
+        "Неверный логин или пароль PostgreSQL в DATABASE_URL. После смены контейнера Docker обновите пароль в .env или поднимите БД: docker compose up -d (см. docker-compose.yml).";
+    } else if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === "P2003" &&
+      String(e.meta?.field_name ?? "").includes("user")
+    ) {
+      message =
+        "Сессия устарела (профиль пользователя в базе сменился). Выйдите из аккаунта и войдите снова.";
+    }
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

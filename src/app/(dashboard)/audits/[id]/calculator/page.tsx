@@ -11,7 +11,7 @@ import { calculateResults } from "@/lib/calculator/engine";
 import { DEFAULT_CALCULATOR_INPUTS, AUTOMATION_COEFFICIENTS, CALCULATOR_INPUT_META } from "@/constants/calculator-defaults";
 import { BRAND_HEX } from "@/constants/brand";
 import { CalculatorInputs, CalculatorResults } from "@/types/calculator";
-import { PeriodMode } from "@/types/audit";
+import { PeriodMode, PERIOD_MODE_LABELS, PERIOD_MODES } from "@/types/audit";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -204,6 +204,18 @@ export default function CalculatorPage() {
     setExpandedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const handlePeriodModeChange = useCallback(
+    (mode: PeriodMode) => {
+      setPeriodMode(mode);
+      fetch(`/api/audits/${auditId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ periodMode: mode }),
+      }).catch(() => {});
+    },
+    [auditId]
+  );
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -365,10 +377,10 @@ export default function CalculatorPage() {
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">Результаты расчёта</h2>
               <div className="flex rounded-lg border border-[hsl(var(--color-border)/0.4)] overflow-hidden">
-                {(["month", "quarter", "year"] as const).map((p) => (
+                {PERIOD_MODES.map((p) => (
                   <button
                     key={p}
-                    onClick={() => setPeriodMode(p)}
+                    onClick={() => handlePeriodModeChange(p)}
                     className={cn(
                       "px-3 py-1.5 text-xs font-medium transition-all",
                       periodMode === p
@@ -376,7 +388,7 @@ export default function CalculatorPage() {
                         : "text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--color-bg-elevated))]"
                     )}
                   >
-                    {p === "month" ? "Месяц" : p === "quarter" ? "Квартал" : "Год"}
+                    {PERIOD_MODE_LABELS[p]}
                   </button>
                 ))}
               </div>
@@ -445,7 +457,8 @@ export default function CalculatorPage() {
                         <AnimatedValue value={s.value} />
                       </div>
                       <div className="text-[11px] text-muted-foreground mt-1">
-                        {formatCurrency(s.value / (r.months_in_period || 1))}/мес
+                        {formatCurrency(s.value / (r.months_in_period || 1))}
+                        {periodMode === "day" ? "/день" : "/мес"}
                       </div>
                     </div>
                   ))}
@@ -504,7 +517,13 @@ export default function CalculatorPage() {
                   <Ban className="h-4 w-4 text-status-red" />
                   Цена бездействия
                 </h3>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="text-center">
+                    <div className="text-[11px] text-muted-foreground mb-1">За день</div>
+                    <div className="text-lg font-bold font-mono text-status-red">
+                      <AnimatedValue value={dailyLoss} prefix="~" />
+                    </div>
+                  </div>
                   <div className="text-center">
                     <div className="text-[11px] text-muted-foreground mb-1">За месяц</div>
                     <div className="text-lg font-bold font-mono text-status-red">
@@ -519,14 +538,16 @@ export default function CalculatorPage() {
                   </div>
                   <div className="text-center">
                     <div className="text-[11px] text-muted-foreground mb-1">За год</div>
-                    <div className="text-2xl font-bold font-mono text-status-red">
+                    <div className="text-xl font-bold font-mono text-status-red">
                       <AnimatedValue value={r.cost_of_inaction_year} prefix="~" />
                     </div>
                   </div>
                 </div>
+                {periodMode !== "day" && (
                 <p className="text-center text-xs text-muted-foreground mt-3">
                   Каждый день без изменений = <span className="text-status-red font-mono font-semibold">~{formatCurrency(dailyLoss)}</span> потерь
                 </p>
+                )}
               </div>
             )}
 

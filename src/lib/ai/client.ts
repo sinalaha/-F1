@@ -61,9 +61,22 @@ export async function generateWithOllama(
 export async function isOllamaAvailable(): Promise<boolean> {
   try {
     const response = await fetch(`${OLLAMA_BASE_URL}/api/tags`, {
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(5000),
     });
-    return response.ok;
+    if (!response.ok) return false;
+    let data: { models?: { name?: string }[] };
+    try {
+      data = (await response.json()) as { models?: { name?: string }[] };
+    } catch {
+      return false;
+    }
+    const names = (data.models ?? [])
+      .map((m) => m.name ?? "")
+      .filter(Boolean);
+    if (names.length === 0) return false;
+    const want = OLLAMA_MODEL.trim();
+    const base = want.split(":")[0] ?? want;
+    return names.some((n) => n === want || n.startsWith(`${base}:`) || n.startsWith(`${want}:`));
   } catch {
     return false;
   }

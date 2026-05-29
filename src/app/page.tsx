@@ -13,12 +13,14 @@ export default function HomePage() {
             <span className="text-[hsl(var(--color-border))] text-sm mx-1.5">/</span>
             <span className="text-muted-foreground text-sm">Аудит</span>
           </div>
-          <Link
-            href="/login"
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Войти
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/login"
+              className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+            >
+              Войти
+            </Link>
+          </div>
         </div>
       </header>
 

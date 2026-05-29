@@ -6,22 +6,19 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { cn, formatCurrency, getScoreLabel } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronLeft, ChevronRight, Zap, ExternalLink, TrendingDown, ArrowUpRight } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Zap, ExternalLink, TrendingDown, ArrowUpRight, AlertTriangle, Map, FileDown, BookOpen } from "lucide-react";
 import { calculateResults } from "@/lib/calculator/engine";
 import { DEFAULT_CALCULATOR_INPUTS } from "@/constants/calculator-defaults";
-
-interface SlideData {
-  type: string;
-  title: string;
-  content: any;
-}
+import { buildPresentationSlides, type PresentationSlide } from "@/lib/report/presentation-slides";
+import type { AiGenerationResult } from "@/types/ai";
+import { CompactAutomationMapSlide } from "@/components/report/CompactAutomationMapSlide";
 
 export default function PresentationPage() {
   const params = useParams();
   const router = useRouter();
   const auditId = params.id as string;
 
-  const [slides, setSlides] = useState<SlideData[]>([]);
+  const [slides, setSlides] = useState<PresentationSlide[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -33,11 +30,7 @@ export default function PresentationPage() {
         const blocks = data.blocks || [];
         const findings = data.findings || [];
         const aiOutput = data.aiOutputs?.find((o: any) => o.type === "global_summary" && o.status === "completed");
-        const aiResult = aiOutput?.output;
-
-        const globalScore = blocks.length > 0
-          ? Math.round(blocks.reduce((s: number, b: any) => s + (b.score || 0), 0) / blocks.length)
-          : 0;
+        const aiResult = aiOutput?.output as AiGenerationResult | undefined;
 
         const calcInputs = { ...DEFAULT_CALCULATOR_INPUTS };
         if (Array.isArray(savedInputs)) {
@@ -49,75 +42,16 @@ export default function PresentationPage() {
         }
         const calcResults = calculateResults(calcInputs, data.periodMode || "month");
 
-        const generatedSlides: SlideData[] = [
-          {
-            type: "title",
-            title: "Аудит эффективности бизнеса",
-            content: { companyName: data.client?.companyName, date: new Date().toLocaleDateString("ru-RU") },
-          },
-          {
-            type: "score",
-            title: "Общий балл",
-            content: { score: globalScore },
-          },
-          {
-            type: "blocks",
-            title: "Оценки по направлениям",
-            content: { blocks: blocks.map((b: any) => ({ title: b.blockTemplate.title, score: b.score || 0 })) },
-          },
-        ];
-
-        const p1Findings = findings.filter((f: any) => f.priority === "p1");
-        if (p1Findings.length > 0) {
-          generatedSlides.push({
-            type: "findings",
-            title: "Критические находки",
-            content: { findings: p1Findings },
-          });
-        }
-
-        if (aiResult?.automation_points) {
-          generatedSlides.push({
-            type: "automation",
-            title: "Точки автоматизации",
-            content: { points: aiResult.automation_points },
-          });
-        }
-
-        if (aiResult?.priority_actions) {
-          generatedSlides.push({
-            type: "actions",
-            title: "Приоритетные действия",
-            content: { actions: aiResult.priority_actions },
-          });
-        }
-
-        generatedSlides.push({
-          type: "financial",
-          title: "Финансовый эффект",
-          content: {
-            totalLoss: calcResults.total_estimated_loss,
-            savingBase: calcResults.automation_saving_base,
-            roi: calcResults.roi,
-            paybackMonths: calcResults.payback_months,
-            costOfInactionYear: calcResults.cost_of_inaction_year,
-            lostRevenue: calcResults.lost_revenue,
-            manualWorkCost: calcResults.manual_work_cost,
-            ownerTimeCost: calcResults.owner_time_cost,
-            errorLoss: calcResults.error_loss,
-            reportingCost: calcResults.reporting_cost,
-          },
-        });
-
-        generatedSlides.push({
-          type: "cta",
-          title: "Следующий шаг",
-          content: {
-            text: aiResult?.sales_transition || "Готовы устранить потери и автоматизировать ключевые процессы?",
-          },
-        });
-
-        setSlides(generatedSlides);
+        setSlides(
+          buildPresentationSlides({
+            companyName: data.client?.companyName || "Компания",
+            date: new Date(data.completedAt || data.createdAt).toLocaleDateString("ru-RU"),
+            blocks: blocks.map((b: any) => ({ title: b.blockTemplate.title, score: b.score || 0 })),
+            findings,
+            aiResult,
+            calcResults,
+          })
+        );
         setLoading(false);
       });
   }, [auditId]);
@@ -170,14 +104,24 @@ export default function PresentationPage() {
         />
       </div>
 
-      {/* Exit button */}
-      <button
-        onClick={() => router.push(`/audits/${auditId}/results`)}
-        className="absolute top-6 right-6 z-50 h-10 w-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors"
-        title="ESC для выхода"
-      >
-        <X className="h-5 w-5 text-white/60" />
-      </button>
+      <div className="absolute top-6 right-6 z-50 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => router.push(`/audits/${auditId}/report`)}
+          className="hidden sm:flex items-center gap-2 rounded-full bg-primary/15 border border-primary/25 px-4 py-2 text-sm text-primary hover:bg-primary/25 transition-colors"
+        >
+          <FileDown className="h-4 w-4 shrink-0" />
+          PDF-отчёт
+        </button>
+        <button
+          type="button"
+          onClick={() => router.push(`/audits/${auditId}/results`)}
+          className="h-10 w-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors"
+          title="ESC для выхода"
+        >
+          <X className="h-5 w-5 text-white/60" />
+        </button>
+      </div>
 
       {/* Navigation */}
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4">
@@ -216,7 +160,7 @@ export default function PresentationPage() {
           initial={{ opacity: 0, x: 40 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -40 }}
-          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           className="min-h-screen flex items-center justify-center p-8 sm:p-16"
         >
           {slide.type === "title" && (
@@ -297,49 +241,103 @@ export default function PresentationPage() {
           )}
 
           {slide.type === "findings" && (
-            <div className="w-full max-w-3xl">
-              <h2 className="text-2xl font-semibold mb-10 text-center text-white/60">{slide.title}</h2>
-              <div className="space-y-3">
-                {slide.content.findings.map((f: any, i: number) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.12, ease: [0.16, 1, 0.3, 1] }}
-                    className="rounded-xl bg-white/[0.03] border border-red-500/15 p-6"
-                  >
-                    <h3 className="text-lg font-semibold mb-2">{f.title}</h3>
-                    {f.description && <p className="text-white/50 text-sm leading-relaxed">{f.description}</p>}
-                    {f.impactMoney && (
-                      <div className="mt-3 text-red-400 font-semibold font-mono text-sm">
-                        Потери: ~{formatCurrency(f.impactMoney)}
+            <div className="w-full max-w-4xl max-h-[80vh] overflow-y-auto pr-2">
+              <h2 className="text-2xl font-semibold mb-6 text-center text-white/60">{slide.title}</h2>
+              {slide.content.summary && (
+                <p className="text-sm text-white/45 leading-relaxed mb-6 text-center max-w-2xl mx-auto">
+                  {String(slide.content.summary)}
+                </p>
+              )}
+              {(slide.content.topProblems as string[])?.length > 0 && (
+                <div className="mb-6 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+                  <p className="text-xs uppercase tracking-wider text-white/30 mb-2">Главные проблемы</p>
+                  <ul className="text-sm text-white/55 space-y-1 list-disc pl-4">
+                    {(slide.content.topProblems as string[]).map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="space-y-4">
+                {(slide.content.critical as any[])?.map((f: any, i: number) => (
+                  <div key={`p1-${i}`} className="rounded-xl bg-white/[0.03] border border-red-500/20 p-5">
+                    <div className="flex items-start gap-3 mb-2">
+                      <AlertTriangle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <h3 className="text-base font-semibold">{f.title}</h3>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/25">P1</span>
+                        </div>
+                        {f.description && <p className="text-white/50 text-sm leading-relaxed">{f.description}</p>}
+                        {f.recommendedActions?.length > 0 && (
+                          <ul className="mt-3 text-xs text-white/40 list-disc pl-4 space-y-1">
+                            {f.recommendedActions.map((a: string) => (
+                              <li key={a}>{a}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {f.impactMoney != null && (
+                          <p className="mt-3 text-red-400 font-semibold font-mono text-sm">
+                            Потери: ~{formatCurrency(f.impactMoney)}
+                          </p>
+                        )}
                       </div>
-                    )}
-                  </motion.div>
+                    </div>
+                  </div>
+                ))}
+                {(slide.content.important as any[])?.map((f: any, i: number) => (
+                  <div key={`p2-${i}`} className="rounded-xl bg-white/[0.02] border border-yellow-500/15 p-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="text-sm font-semibold">{f.title}</h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-yellow-500/10 text-yellow-400">P2</span>
+                    </div>
+                    {f.description && <p className="text-white/45 text-xs leading-relaxed">{f.description}</p>}
+                  </div>
                 ))}
               </div>
             </div>
           )}
 
-          {slide.type === "automation" && (
+          {slide.type === "roadmap" && (
             <div className="w-full max-w-3xl">
-              <h2 className="text-2xl font-semibold mb-10 text-center text-white/60">{slide.title}</h2>
-              <div className="space-y-3">
-                {slide.content.points.map((p: string, i: number) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex items-center gap-4 rounded-xl bg-white/[0.03] border border-primary/15 p-5"
-                  >
-                    <div className="h-10 w-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
-                      <Zap className="h-5 w-5 text-primary" />
+              <h2 className="text-2xl font-semibold mb-8 text-center text-white/60 flex items-center justify-center gap-2">
+                <Map className="h-6 w-6 text-primary" />
+                {slide.title}
+              </h2>
+              <div className="relative pl-2">
+                <div className="absolute left-[18px] top-4 bottom-4 w-px bg-primary/30" />
+                {(slide.content.steps as any[]).map((step: any) => (
+                  <div key={step.phase} className="relative flex gap-4 pb-6 last:pb-0">
+                    <div className="h-9 w-9 rounded-full bg-primary text-primary-foreground text-sm font-bold flex items-center justify-center shrink-0 z-10 border-2 border-background">
+                      {step.phase}
                     </div>
-                    <span className="text-base leading-relaxed">{p}</span>
-                  </motion.div>
+                    <div className="flex-1 rounded-xl bg-white/[0.03] border border-primary/15 p-4">
+                      <div className="flex flex-wrap items-baseline gap-2 mb-2">
+                        <h3 className="font-semibold text-sm">{step.title}</h3>
+                        <span className="text-xs text-white/35">{step.duration}</span>
+                      </div>
+                      <ul className="text-sm text-white/50 space-y-1.5">
+                        {step.items.map((item: string) => (
+                          <li key={item} className="flex gap-2">
+                            <span className="text-primary">•</span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {slide.type === "automation_map" && (
+            <div className="w-full max-w-5xl">
+              <h2 className="text-xl font-semibold mb-4 text-center text-white/60 flex items-center justify-center gap-2">
+                <BookOpen className="h-5 w-5 text-primary" />
+                {slide.title}
+              </h2>
+              <CompactAutomationMapSlide steps={slide.content.steps} />
             </div>
           )}
 
@@ -375,7 +373,26 @@ export default function PresentationPage() {
 
           {slide.type === "financial" && (
             <div className="w-full max-w-3xl">
-              <h2 className="text-2xl font-semibold mb-10 text-center text-white/60">{slide.title}</h2>
+              <h2 className="text-2xl font-semibold mb-6 text-center text-white/60">{slide.title}</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                {[
+                  { label: "Ежедневно", value: slide.content.lossBreakdown.daily },
+                  { label: "Ежемесячно", value: slide.content.lossBreakdown.monthly },
+                  { label: "Квартал", value: slide.content.lossBreakdown.quarterly },
+                  { label: "Год", value: slide.content.lossBreakdown.yearly },
+                ].map((item, i) => (
+                  <motion.div
+                    key={item.label}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                    className="rounded-xl bg-red-500/[0.06] border border-red-500/15 p-4 text-center"
+                  >
+                    <div className="text-white/40 text-xs mb-1">{item.label}</div>
+                    <div className="text-lg font-bold font-mono text-red-400">~{formatCurrency(item.value)}</div>
+                  </motion.div>
+                ))}
+              </div>
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
@@ -430,17 +447,6 @@ export default function PresentationPage() {
                   </div>
                 </motion.div>
               </div>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className="rounded-xl bg-red-500/[0.04] border border-red-500/10 p-5 text-center"
-              >
-                <div className="text-white/40 text-sm mb-1">Стоимость бездействия за год</div>
-                <div className="text-2xl font-bold font-mono text-red-400">
-                  ~{formatCurrency(slide.content.costOfInactionYear)}
-                </div>
-              </motion.div>
             </div>
           )}
 
