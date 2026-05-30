@@ -2,6 +2,7 @@ import { BRAND_HEX } from "@/constants/brand";
 import type { ReportData } from "./report-types";
 import { buildFinancialSectionHtml } from "./financial-html";
 import { buildFinalAuditReportPrintHtml } from "./final-audit-report";
+import { REPORT_PRINT_CSS } from "./print-styles";
 function esc(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -63,7 +64,7 @@ export function generateReportHtml(data: ReportData): string {
   const fin = data.financial;
   const financialHtml = fin
     ? buildFinancialSectionHtml(fin)
-    : `<p class="note">Заполните калькулятор в аудите для финансовой модели.</p>`;
+    : `<p class="note">Финансовая модель будет доступна после заполнения данных аудита.</p>`;
 
   const auditSummaryHtml = buildFinalAuditReportPrintHtml(data);
   const roadmapHtml = data.roadmap
@@ -92,7 +93,8 @@ export function generateReportHtml(data: ReportData): string {
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1a1a1a;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.page{padding:40px 44px;min-height:100vh;page-break-after:always}
+.page{padding:40px 44px;page-break-after:always;page-break-inside:avoid}
+.page:last-child{page-break-after:auto}
 .cover{background:linear-gradient(145deg,#050505,#120f1a);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
 .cover h1{font-size:34px;margin:12px 0}
 .cover .sub{font-size:18px;opacity:.75}
@@ -156,9 +158,9 @@ h2{font-size:18px;font-weight:600;margin-bottom:16px;padding-bottom:8px;border-b
 .cta-btn{display:inline-block;margin-top:28px;padding:12px 32px;background:${BRAND_HEX.accent};color:#fff;border-radius:8px;font-weight:700}
 footer{text-align:center;font-size:10px;color:#999;border-top:1px solid #e8e8ea;padding-top:10px;margin-top:32px}
 .print-btn{position:fixed;top:16px;right:16px;padding:10px 22px;background:${BRAND_HEX.accent};color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer;z-index:99}
-@media print{.print-btn{display:none}@page{margin:12mm}}
+${REPORT_PRINT_CSS}
+@page{margin:12mm}
 </style></head><body>
-<button class="print-btn" onclick="window.print()">Печать / Сохранить PDF</button>
 
 <div class="page cover">
   <div class="brand"><b>AI</b> DELIVERY</div>

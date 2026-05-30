@@ -126,7 +126,7 @@ export function buildAutomationMap(params: {
     [
       "Еженедельный контроль KPI и конверсий",
       "A/B-тест ключевых сценариев",
-      "Ежемесячный отчёт по экономии и ROI",
+      "Ежемесячный отчёт по экономии и KPI",
     ],
   ];
 
@@ -198,7 +198,12 @@ export function buildClientImprovementSummary(params: {
   let expectedOutcome =
     "Снижение потерь, рост конверсии и предсказуемость процессов в течение 2–3 месяцев.";
   if (financial) {
-    expectedOutcome = `Потенциальная экономия ~${Math.round(financial.automation_saving_base).toLocaleString("ru-RU")} ₽/год, окупаемость ~${financial.payback_months.toFixed(1)} мес. при ROI ${Math.round(financial.roi * 100)}%.`;
+    const yearlySaving =
+      financial.months_in_period > 0
+        ? financial.automation_saving_base * (12 / financial.months_in_period)
+        : financial.automation_saving_base;
+    const yearlyLoss = financial.cost_of_inaction_year;
+    expectedOutcome = `Снижение потерь и рост эффективности: потенциальная экономия ~${Math.round(yearlySaving).toLocaleString("ru-RU")} ₽ в год при текущих оценках потерь ~${Math.round(yearlyLoss).toLocaleString("ru-RU")} ₽/год.`;
   }
 
   return {

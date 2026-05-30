@@ -419,34 +419,23 @@ export default function PresentationPage() {
                     <span className="text-white/40 text-sm">Экономия (базовый)</span>
                   </div>
                   <div className="text-3xl font-bold font-mono text-[#00D084]">
-                    ~{formatCurrency(slide.content.savingBase)}
+                    ~{formatCurrency(slide.content.savingBaseYear)}
                   </div>
+                  <div className="text-white/35 text-xs mt-1">в год (базовый сценарий)</div>
                 </motion.div>
               </div>
-              <div className="grid grid-cols-2 gap-4 mb-6">
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                  className="rounded-xl bg-white/[0.03] border border-white/8 p-6 text-center"
-                >
-                  <div className="text-white/40 text-sm mb-2">ROI</div>
-                  <div className={cn("text-4xl font-bold font-mono", slide.content.roi > 0 ? "text-[#00D084]" : "text-red-400")}>
-                    {Math.round(slide.content.roi * 100)}%
-                  </div>
-                </motion.div>
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                  className="rounded-xl bg-white/[0.03] border border-white/8 p-6 text-center"
-                >
-                  <div className="text-white/40 text-sm mb-2">Окупаемость</div>
-                  <div className="text-4xl font-bold font-mono text-primary">
-                    {slide.content.paybackMonths.toFixed(1)} <span className="text-lg">мес</span>
-                  </div>
-                </motion.div>
-              </div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                className="rounded-xl bg-white/[0.03] border border-white/8 p-6 text-center"
+              >
+                <div className="text-white/40 text-sm mb-2">Стоимость бездействия</div>
+                <div className="text-3xl font-bold font-mono text-red-400">
+                  ~{formatCurrency(slide.content.costOfInactionYear)}
+                </div>
+                <div className="text-white/35 text-xs mt-1">в год</div>
+              </motion.div>
             </div>
           )}
 

@@ -26,8 +26,6 @@ export interface CalculatorResults {
   automation_saving_low: number;
   automation_saving_base: number;
   automation_saving_high: number;
-  roi: number;
-  payback_months: number;
   cost_of_inaction_year: number;
   weeks_in_period: number;
   months_in_period: number;

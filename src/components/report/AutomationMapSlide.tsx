@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { BRAND_HEX } from "@/constants/brand";
 import type { AutomationMapStep } from "@/lib/report/automation-map";
 
 function MapStepCard({ step, row }: { step: AutomationMapStep; row: 0 | 1 }) {
@@ -61,45 +60,14 @@ export function AutomationMapSlide({ steps, className }: AutomationMapSlideProps
 
   return (
     <div className={cn("relative py-2", className)}>
-      <svg
-        className="absolute inset-0 w-full h-full pointer-events-none hidden sm:block"
-        viewBox="0 0 800 320"
-        preserveAspectRatio="none"
-        aria-hidden
-      >
-        <defs>
-          <linearGradient id="mapPathGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor={BRAND_HEX.accent} stopOpacity="0.6" />
-            <stop offset="50%" stopColor="#00D084" stopOpacity="0.5" />
-            <stop offset="100%" stopColor={BRAND_HEX.accent} stopOpacity="0.6" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M 60 70 H 740 M 740 70 Q 780 70 780 110 Q 780 150 740 150 H 60"
-          fill="none"
-          stroke="url(#mapPathGrad)"
-          strokeWidth="2"
-          strokeDasharray="6 4"
-          className="opacity-70"
-        />
-        {[60, 280, 500, 720].map((x, i) => (
-          <circle key={i} cx={x} cy={70} r="4" fill={BRAND_HEX.accent} opacity="0.8" />
-        ))}
-        {[720, 500, 280, 60].map((x, i) => (
-          <circle key={`b${i}`} cx={x} cy={150} r="4" fill="#00D084" opacity="0.8" />
-        ))}
-      </svg>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 relative z-10 mb-6 sm:mb-10">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 relative z-10 mb-4 sm:mb-6">
         {row1.map((step) => (
           <MapStepCard key={step.step} step={step} row={0} />
         ))}
       </div>
 
-      <div className="hidden sm:flex justify-end pr-[6%] -mt-2 mb-1" aria-hidden>
-        <div className="w-8 h-8 rounded-full border-2 border-dashed border-primary/40 flex items-center justify-center text-primary/60 text-xs">
-          ↓
-        </div>
+      <div className="hidden sm:flex justify-center my-2 text-primary/60 text-sm" aria-hidden>
+        ↓
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 relative z-10">

@@ -131,7 +131,7 @@ export default function AuditDetailPage() {
       <div className="grid sm:grid-cols-2 gap-3 mb-8">
         {[
           { href: `/audits/${audit.id}/run`, icon: Play, title: "Продолжить аудит", desc: "Заполнение вопросов и калькулятор" },
-          { href: `/audits/${audit.id}/calculator`, icon: Calculator, title: "Финансовая модель", desc: "Расчёт потерь, ROI и окупаемости" },
+          { href: `/audits/${audit.id}/calculator`, icon: Calculator, title: "Финансовая модель", desc: "Расчёт потерь и экономии от автоматизации" },
           { href: `/audits/${audit.id}/results`, icon: BarChart3, title: "Результаты", desc: "Оценки, находки, AI-анализ" },
           { href: `/audits/${audit.id}/presentation`, icon: Presentation, title: "Презентация", desc: "Режим для демонстрации клиенту" },
           { href: `/audits/${audit.id}/report`, icon: FileText, title: "PDF-отчёт", desc: "Просмотр и выгрузка отчёта" },

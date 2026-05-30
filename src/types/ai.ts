@@ -20,9 +20,9 @@ export interface AiContext {
     impactMoney?: number | null;
   }[];
   calculator_summary: {
-    total_estimated_loss_month: number;
+    total_estimated_loss_period: number;
     automation_saving_base_year: number;
-    roi_percent: number;
+    cost_of_inaction_year: number;
   };
   answers_summary: Record<string, string>;
 }

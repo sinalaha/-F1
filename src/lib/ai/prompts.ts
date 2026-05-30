@@ -40,9 +40,9 @@ ${context.key_findings
   .join("\n")}
 
 Финансовые показатели:
-- Общие потери (мес): ${context.calculator_summary.total_estimated_loss_month.toLocaleString("ru-RU")} ₽
+- Потери за период: ${context.calculator_summary.total_estimated_loss_period.toLocaleString("ru-RU")} ₽
 - Потенциальная экономия от автоматизации (год): ${context.calculator_summary.automation_saving_base_year.toLocaleString("ru-RU")} ₽
-- ROI: ${context.calculator_summary.roi_percent}%
+- Годовая стоимость бездействия: ${context.calculator_summary.cost_of_inaction_year.toLocaleString("ru-RU")} ₽
 
 Краткое содержание ответов:
 ${Object.entries(context.answers_summary).map(([block, summary]) => `[${block}]: ${summary}`).join("\n")}

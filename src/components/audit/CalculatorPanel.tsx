@@ -74,7 +74,16 @@ export function CalculatorPanel() {
           {PERIOD_MODES.map((p) => (
             <button
               key={p}
-              onClick={() => setPeriodMode(p)}
+              onClick={() => {
+                setPeriodMode(p);
+                if (auditId) {
+                  fetch(`/api/audits/${auditId}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ periodMode: p }),
+                  }).catch(() => {});
+                }
+              }}
               className={cn(
                 "px-2.5 py-1 text-[11px] font-medium transition-all",
                 periodMode === p
@@ -115,25 +124,6 @@ export function CalculatorPanel() {
         </div>
         <div className="text-[11px] text-muted-foreground mt-1 font-mono">
           {formatCurrency(r.automation_saving_low)} — {formatCurrency(r.automation_saving_high)}
-        </div>
-      </div>
-
-      {/* ROI and Payback */}
-      <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-lg border border-[hsl(var(--color-border)/0.3)] bg-[hsl(var(--color-bg-panel)/0.5)] p-3 text-center">
-          <div className="text-[11px] text-muted-foreground mb-1">ROI</div>
-          <div className={cn(
-            "text-xl font-bold font-mono",
-            r.roi > 0 ? "text-status-green" : "text-chart-critical"
-          )}>
-            {Math.round(r.roi * 100)}%
-          </div>
-        </div>
-        <div className="rounded-lg border border-[hsl(var(--color-border)/0.3)] bg-[hsl(var(--color-bg-panel)/0.5)] p-3 text-center">
-          <div className="text-[11px] text-muted-foreground mb-1">Окупаемость</div>
-          <div className="text-xl font-bold font-mono text-primary">
-            {r.payback_months.toFixed(1)} мес
-          </div>
         </div>
       </div>
 

@@ -1,5 +1,6 @@
 import type { CalculatorResults } from "@/types/calculator";
 import { getLossBreakdown } from "@/lib/calculator/loss-periods";
+import { annualizeAutomationSaving } from "@/lib/calculator/engine";
 
 function formatCurrency(v: number): string {
   return new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 }).format(v);
@@ -16,12 +17,13 @@ export function buildLossBreakdownHtml(yearlyLoss: number): string {
 }
 
 export function buildFinancialSectionHtml(fin: CalculatorResults): string {
+  const yearlySaving = annualizeAutomationSaving(fin.automation_saving_base, fin.months_in_period);
   return `${buildLossBreakdownHtml(fin.cost_of_inaction_year)}
   <div class="grid2">
     <div class="card loss"><small>Потери за период</small><strong>${formatCurrency(fin.total_estimated_loss)}</strong></div>
-    <div class="card gain"><small>Экономия (база)</small><strong>${formatCurrency(fin.automation_saving_base)}</strong></div>
-    <div class="card"><small>ROI</small><strong>${Math.round(fin.roi * 100)}%</strong></div>
-    <div class="card"><small>Окупаемость</small><strong>${fin.payback_months.toFixed(1)} мес</strong></div>
+    <div class="card gain"><small>Экономия (база, год)</small><strong>${formatCurrency(yearlySaving)}</strong></div>
+    <div class="card loss"><small>Потеря заявок</small><strong>${formatCurrency(fin.lost_revenue)}</strong></div>
+    <div class="card loss"><small>Ручной труд</small><strong>${formatCurrency(fin.manual_work_cost)}</strong></div>
   </div>`;
 }
 

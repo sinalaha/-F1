@@ -104,9 +104,10 @@ export function buildPresentationSlides(input: {
     title: "Финансовый эффект",
     content: {
       totalLoss: input.calcResults.total_estimated_loss,
-      savingBase: input.calcResults.automation_saving_base,
-      roi: input.calcResults.roi,
-      paybackMonths: input.calcResults.payback_months,
+      savingBaseYear:
+        input.calcResults.months_in_period > 0
+          ? input.calcResults.automation_saving_base * (12 / input.calcResults.months_in_period)
+          : input.calcResults.automation_saving_base,
       costOfInactionYear: input.calcResults.cost_of_inaction_year,
       lossBreakdown: getLossBreakdown(input.calcResults.cost_of_inaction_year),
     },

@@ -14,11 +14,9 @@ import {
   type ReportViewerPageId,
 } from "@/lib/report/report-types";
 import { loadReportDraft, saveReportDraft } from "@/lib/report/report-draft-storage";
-import {
-  downloadReportHtml,
-  generateFillableReportHtml,
-  sanitizeFilename,
-} from "@/lib/report/generate-fillable-report-html";
+import { generateReportHtml } from "@/lib/report/generate-report-html";
+import { downloadAuditPdf } from "@/lib/report/download-pdf";
+import { annualizeAutomationSaving } from "@/lib/calculator/engine";
 import { AutomationMapSlide } from "@/components/report/AutomationMapSlide";
 import {
   ChevronLeft,
@@ -82,28 +80,35 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
     setTimeout(() => setSavedHint(""), 2500);
   }, [auditId, draft]);
 
-  const downloadHtml = useCallback(() => {
+  const exportPdf = useCallback(async () => {
     setPdfLoading(true);
     try {
-      const html = generateFillableReportHtml(data, draft);
-      const name = sanitizeFilename(draft.companyName || "audit-report");
-      downloadReportHtml(html, `${name}.html`);
+      await downloadAuditPdf(auditId, draft.companyName || data.companyName);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Не удалось скачать PDF");
     } finally {
       setPdfLoading(false);
     }
-  }, [data, draft]);
+  }, [auditId, draft.companyName, data.companyName]);
 
-  const previewHtml = useCallback(() => {
-    const html = generateFillableReportHtml(data, draft);
+  const openPrintableReport = useCallback((autoPrint: boolean) => {
+    const html = generateReportHtml(data);
     const blob = new Blob([html], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const w = window.open(url, "_blank");
     if (w) {
-      w.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
+      w.addEventListener(
+        "load",
+        () => {
+          if (autoPrint) w.print();
+          URL.revokeObjectURL(url);
+        },
+        { once: true }
+      );
     } else {
       URL.revokeObjectURL(url);
     }
-  }, [data, draft]);
+  }, [data]);
 
   const page = REPORT_VIEWER_PAGES[pageIndex];
   const p1 = useMemo(() => data.findings.filter((f) => f.priority === "p1"), [data.findings]);
@@ -131,8 +136,6 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [go, router, auditId]);
 
-  const exportPdf = downloadHtml;
-
   const sectionTitle = "text-lg font-semibold text-white border-b-2 pb-2 mb-6";
   const mutedText = "text-sm text-white/55";
   const cardSurface = "rounded-lg border border-white/10 bg-white/[0.04] backdrop-blur-sm";
@@ -149,7 +152,7 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
           <Textarea
             value={note}
             onChange={(e) => patchSectionNote(pageId, e.target.value)}
-            placeholder="Заполните самостоятельно..."
+            placeholder="Дополнения к разделу..."
             className="min-h-[88px] bg-white/5 border-white/15 text-white placeholder:text-white/30"
           />
         ) : (
@@ -211,7 +214,7 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
                   <Textarea
                     value={draft.executiveSummary}
                     onChange={(e) => patchDraft({ executiveSummary: e.target.value })}
-                    placeholder="Резюме аудита — заполните или отредактируйте..."
+                    placeholder="Резюме аудита..."
                     className="min-h-[100px] bg-white/5 border-white/15 text-white placeholder:text-white/30"
                   />
                 ) : (
@@ -333,16 +336,14 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
                 <p className="text-xl font-bold font-mono text-red-400">~{formatCurrency(data.financial.total_estimated_loss)}</p>
               </div>
               <div className={cn("p-4 border-[#00D084]/25 bg-[#00D084]/[0.08]", cardSurface)}>
-                <p className="text-xs text-white/45 mb-1">Экономия</p>
-                <p className="text-xl font-bold font-mono text-[#00D084]">~{formatCurrency(data.financial.automation_saving_base)}</p>
+                <p className="text-xs text-white/45 mb-1">Экономия (год)</p>
+                <p className="text-xl font-bold font-mono text-[#00D084]">
+                  ~{formatCurrency(annualizeAutomationSaving(data.financial.automation_saving_base, data.financial.months_in_period))}
+                </p>
               </div>
-              <div className={cn("p-4 text-center", cardSurface)}>
-                <p className="text-xs text-white/45">ROI</p>
-                <p className="text-2xl font-bold font-mono text-white">{Math.round(data.financial.roi * 100)}%</p>
-              </div>
-              <div className={cn("p-4 text-center", cardSurface)}>
-                <p className="text-xs text-white/45">Окупаемость</p>
-                <p className="text-2xl font-bold font-mono text-primary">{data.financial.payback_months.toFixed(1)} мес</p>
+              <div className={cn("p-4 border-red-500/25 bg-red-500/[0.08]", cardSurface)}>
+                <p className="text-xs text-white/45 mb-1">Бездействие (год)</p>
+                <p className="text-xl font-bold font-mono text-red-400">~{formatCurrency(data.financial.cost_of_inaction_year)}</p>
               </div>
             </div>
             {sectionNoteBlock("financial")}
@@ -353,7 +354,7 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
             <div className={cn("p-4", cardSurface)}>
               <p className={cn(mutedText, "mb-3")}>Укажите показатели вручную:</p>
               {isEditing ? (
-                <Textarea value={draft.financialNotes} onChange={(e) => patchDraft({ financialNotes: e.target.value })} placeholder="Потери, экономия, ROI..." className="min-h-[100px] bg-white/5 border-white/15 text-white" />
+                <Textarea value={draft.financialNotes} onChange={(e) => patchDraft({ financialNotes: e.target.value })} placeholder="Финансовые показатели..." className="min-h-[100px] bg-white/5 border-white/15 text-white" />
               ) : (
                 <p className={cn(mutedText, "whitespace-pre-wrap")}>{draft.financialNotes || "—"}</p>
               )}
@@ -554,19 +555,19 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
             <Save className="h-4 w-4" />
             <span className="hidden sm:inline">Сохранить</span>
           </Button>
-          <Button size="sm" variant="outline" onClick={previewHtml} className="gap-1 border-white/15 bg-white/5 hover:bg-white/10">
+          <Button size="sm" variant="outline" onClick={() => openPrintableReport(true)} className="gap-1 border-white/15 bg-white/5 hover:bg-white/10">
             <ExternalLink className="h-4 w-4" />
-            <span className="hidden md:inline">Предпросмотр</span>
+            <span className="hidden md:inline">Печать</span>
           </Button>
           <Button size="sm" onClick={exportPdf} disabled={pdfLoading} className="gap-1">
             {pdfLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
-            <span className="hidden sm:inline">Скачать HTML</span>
+            <span className="hidden sm:inline">Скачать PDF</span>
           </Button>
         </div>
       </header>
 
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        <aside className="lg:w-52 border-b lg:border-b-0 lg:border-r border-white/10 p-3 overflow-x-auto lg:overflow-y-auto shrink-0">
+        <aside className="report-chrome lg:w-52 border-b lg:border-b-0 lg:border-r border-white/10 p-3 overflow-x-auto lg:overflow-y-auto shrink-0">
           <p className="text-[10px] uppercase tracking-wider text-white/30 mb-2 px-1 hidden lg:block">Разделы</p>
           <div className="flex lg:flex-col gap-1">
             {REPORT_VIEWER_PAGES.map((p, i) => (
@@ -627,7 +628,7 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
         </main>
       </div>
 
-      <div className="flex items-center justify-center gap-4 py-4 border-t border-white/10">
+      <div className="report-chrome flex items-center justify-center gap-4 py-4 border-t border-white/10">
         <button
           type="button"
           onClick={() => go(-1)}

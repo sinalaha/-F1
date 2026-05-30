@@ -92,9 +92,12 @@ export async function POST(req: NextRequest) {
       impactMoney: f.impactMoney,
     })),
     calculator_summary: {
-      total_estimated_loss_month: calcResults.total_estimated_loss,
-      automation_saving_base_year: calcResults.automation_saving_base * (12 / calcResults.months_in_period),
-      roi_percent: Math.round(calcResults.roi * 100),
+      total_estimated_loss_period: calcResults.total_estimated_loss,
+      automation_saving_base_year:
+        calcResults.months_in_period > 0
+          ? calcResults.automation_saving_base * (12 / calcResults.months_in_period)
+          : calcResults.automation_saving_base,
+      cost_of_inaction_year: calcResults.cost_of_inaction_year,
     },
     answers_summary: answersSummary,
   };

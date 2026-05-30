@@ -3,6 +3,7 @@ import type { ReportData, ReportEditableDraft, ReportViewerPageId } from "./repo
 import type { AutomationMapStep } from "./automation-map";
 import { buildFinancialSectionHtml } from "./financial-html";
 import { buildFinalAuditReportFillableHtml } from "./final-audit-report";
+import { REPORT_PRINT_CSS } from "./print-styles";
 
 function esc(s: string): string {
   return s
@@ -38,7 +39,7 @@ function pageShell(title: string, body: string, noteId: ReportViewerPageId, draf
   return `<div class="page slide">
     <h2>${esc(title)}</h2>
     ${body}
-    ${noteField(`note-${noteId}`, "Комментарий / дополнения (заполните сами)", note)}
+    ${note ? noteField(`note-${noteId}`, "Дополнения", note) : ""}
     <footer>Подготовлено AI Delivery · ai-delivery.shop · Конфиденциально</footer>
   </div>`;
 }
@@ -75,7 +76,7 @@ function clientSummaryPageHtml(data: ReportData, draft: ReportEditableDraft): st
   return `<div class="page slide">
     <h2>Резюме для клиента</h2>
     ${clientSummaryHtml(data, draft)}
-    ${noteField("note-client-summary", "Комментарий / дополнения (заполните сами)", note)}
+    ${note ? noteField("note-client-summary", "Дополнения", note) : ""}
     <div class="final-report-print">
       <h2 class="final-report-title">Итоговый отчёт о проделанной работе</h2>
       ${buildFinalAuditReportFillableHtml(data)}
@@ -138,7 +139,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#
 .btn-primary{background:${BRAND_HEX.accent};color:#fff}
 .btn-ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15)}
 .hint{font-size:12px;color:rgba(255,255,255,.45);align-self:center;margin-left:auto}
-.page{padding:48px 44px;min-height:100vh;page-break-after:always;background:linear-gradient(145deg,#050508 0%,#1a0a3e 45%,#0a1a3a 100%);position:relative}
+.page{padding:48px 44px;page-break-after:always;page-break-inside:avoid;background:linear-gradient(145deg,#050508 0%,#1a0a3e 45%,#0a1a3a 100%);position:relative}
+.page:last-child{page-break-after:auto}
 .page::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(139,92,246,.12),transparent 50%),radial-gradient(ellipse at 70% 80%,rgba(59,130,246,.1),transparent 50%);pointer-events:none}
 .page>*{position:relative;z-index:1}
 .cover{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
@@ -215,13 +217,18 @@ h2{font-size:18px;font-weight:600;margin-bottom:16px;padding-bottom:8px;border-b
 .final-report-title{font-size:16px;font-weight:600;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid ${BRAND_HEX.accent};color:#fff}
 footer{text-align:center;font-size:10px;color:rgba(255,255,255,.3);border-top:1px solid rgba(255,255,255,.08);padding-top:12px;margin-top:28px}
 body{padding-top:56px}
-@media print{.toolbar{display:none}body{padding-top:0}@page{margin:10mm}}
+${REPORT_PRINT_CSS}
+@media print{
+  .page{background:#fff!important;color:#1a1a1a!important}
+  .page::before{display:none!important}
+  .cover h1,.cover .brand,.row span,h2,.card strong{color:inherit}
+}
+@page{margin:10mm}
 </style></head><body>
-<div class="toolbar no-print">
-  <button class="btn-primary" onclick="window.print()">Печать / PDF</button>
-  <button class="btn-ghost" onclick="saveLocal()">Сохранить правки в браузере</button>
-  <button class="btn-ghost" onclick="loadLocal()">Загрузить правки</button>
-  <span class="hint">Поля с пунктирной рамкой можно редактировать прямо в файле</span>
+<div class="toolbar no-print report-chrome">
+  <button class="btn-primary" onclick="window.print()">Печать</button>
+  <button class="btn-ghost" onclick="saveLocal()">Сохранить черновик</button>
+  <button class="btn-ghost" onclick="loadLocal()">Загрузить черновик</button>
 </div>
 
 <div class="page cover slide">
@@ -231,7 +238,7 @@ body{padding-top:56px}
   <div class="line"></div>
   <input class="editable-input" data-field="contactName" value="${esc(draft.contactName)}" placeholder="Контактное лицо" style="font-size:14px;margin-top:8px" />
   <input class="editable-input" data-field="date" value="${esc(draft.date)}" placeholder="Дата" style="font-size:13px;margin-top:8px;max-width:200px" />
-  ${noteField("note-cover", "Примечание к обложке", draft.sectionNotes.cover ?? "")}
+    ${draft.sectionNotes.cover ? noteField("note-cover", "Примечание к обложке", draft.sectionNotes.cover) : ""}
   <footer>Подготовлено AI Delivery · ai-delivery.shop · Конфиденциально</footer>
 </div>
 

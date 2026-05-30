@@ -92,7 +92,7 @@ const INPUT_GROUPS: InputGroup[] = [
   },
   {
     id: "investment",
-    title: "Инвестиция (для ROI)",
+    title: "Бюджет внедрения",
     icon: Wallet,
     fields: [
       { key: "estimated_automation_cost", label: "Бюджет на автоматизацию", unit: "₽", hint: "Ориентировочный бюджет внедрения" },
@@ -469,48 +469,7 @@ export default function CalculatorPage() {
               </div>
             )}
 
-            {/* Block 3: ROI */}
-            {r && (
-              <div className="rounded-lg border border-[hsl(var(--color-border)/0.3)] p-5">
-                <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                  <Wallet className="h-4 w-4 text-primary" />
-                  ROI и окупаемость
-                </h3>
-                {inputs.estimated_automation_cost > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {[
-                      { label: "Инвестиция", value: formatCurrency(inputs.estimated_automation_cost), color: "text-foreground" },
-                      { label: "Экономия/год (базовый)", value: formatCurrency(r.automation_saving_base * (12 / r.months_in_period)), color: "text-status-green" },
-                      { label: "ROI", value: `${Math.round(r.roi * 100)}%`, color: r.roi > 0 ? "text-status-green" : "text-status-red" },
-                      { label: "Окупаемость", value: `${r.payback_months.toFixed(1)} мес`, color: "text-primary" },
-                      { label: "Чистая выгода / 1 год", value: formatCurrency(r.automation_saving_base * (12 / r.months_in_period) - inputs.estimated_automation_cost), color: "text-status-green" },
-                      { label: "Чистая выгода / 3 года", value: formatCurrency(r.automation_saving_base * (36 / r.months_in_period) - inputs.estimated_automation_cost), color: "text-status-green" },
-                    ].map((item) => (
-                      <div key={item.label} className="rounded-lg border border-[hsl(var(--color-border)/0.2)] bg-[hsl(var(--color-bg-panel)/0.5)] p-3 text-center">
-                        <div className="text-[11px] text-muted-foreground mb-1">{item.label}</div>
-                        <div className={cn("text-lg font-bold font-mono", item.color)}>{item.value}</div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-6">
-                    <Info className="h-6 w-6 text-muted-foreground/40 mx-auto mb-2" />
-                    <p className="text-sm text-muted-foreground">Укажите бюджет внедрения для расчёта ROI</p>
-                    <button
-                      onClick={() => {
-                        setExpandedGroups((p) => ({ ...p, investment: true }));
-                        document.getElementById("field-estimated_automation_cost")?.focus();
-                      }}
-                      className="text-xs text-primary hover:underline mt-1"
-                    >
-                      Перейти к полю &rarr;
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Block 4: Cost of inaction */}
+            {/* Block 3: Cost of inaction */}
             {r && (
               <div className="rounded-lg border border-status-red/20 bg-status-red/5 p-5">
                 <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">

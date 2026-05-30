@@ -129,19 +129,12 @@ export default function ResultsPage() {
   const generatePdf = async () => {
     setPdfLoading(true);
     try {
-      const res = await fetch("/api/pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ auditId }),
-      });
-      const data = await res.json();
-      if (data.html) {
-        const blob = new Blob([data.html], { type: "text/html" });
-        const url = URL.createObjectURL(blob);
-        window.open(url, "_blank");
-      }
+      const { downloadAuditPdf } = await import("@/lib/report/download-pdf");
+      const company = audit?.client?.companyName || "audit";
+      await downloadAuditPdf(auditId, company);
       await loadData();
-    } catch {
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Не удалось скачать PDF");
     } finally {
       setPdfLoading(false);
     }

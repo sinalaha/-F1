@@ -10,6 +10,7 @@
     "start": "next start",
     "lint": "next lint",
     "test:e2e": "node scripts/e2e-flow.mjs",
+    "validate:calc": "npx tsx scripts/validate-calculator.mjs",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",

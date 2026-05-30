@@ -1,4 +1,5 @@
 import { getLossBreakdown } from "@/lib/calculator/loss-periods";
+import { annualizeAutomationSaving } from "@/lib/calculator/engine";
 import type { ReportData, ReportBlock } from "./report-types";
 
 export interface FinalAuditReportSection {
@@ -28,75 +29,83 @@ function weakestBlockTitles(blocks: ReportBlock[], limit = 3): string[] {
 
 export function buildFinalAuditReport(data: ReportData): FinalAuditReport {
   const p1 = data.findings.filter((f) => f.priority === "p1");
-  const p2 = data.findings.filter((f) => f.priority === "p2");
-  const p3 = data.findings.filter((f) => f.priority === "p3");
-  const weak = weakestBlockTitles(data.blocks);
   const fin = data.financial;
   const ai = data.aiSummary;
+  const weak = weakestBlockTitles(data.blocks);
 
-  const workItems = [
-    `Проведён комплексный аудит эффективности бизнеса компании «${data.companyName}» (${data.date}).`,
-    `Оценено ${data.blocks.length} направлений бизнеса по шкале 0–100.`,
-    `Выявлено ${data.findings.length} находок: ${p1.length} критических (P1), ${p2.length} важных (P2), ${p3.length} рекомендаций (P3).`,
-    fin
-      ? "Построена финансовая модель потерь и потенциальной экономии от автоматизации."
-      : "Финансовая модель подготовлена на основе доступных данных аудита.",
-    `Сформирована дорожная карта автоматизации (${data.roadmap.length} этапа).`,
-    `Подготовлена карта автоматизации (${data.automationMap.length} шагов внедрения).`,
-    ai
-      ? "Выполнен AI-анализ: сформированы выводы, приоритеты и точки автоматизации."
-      : "Подготовлены рекомендации на основе правил аудита и выявленных находок.",
-  ];
-
-  const resultItems: string[] = [
-    `Общий балл эффективности: ${data.globalScore}/100 (${scoreLabel(data.globalScore)} уровень).`,
-  ];
-
-  if (weak.length) {
-    resultItems.push(`Наиболее уязвимые направления: ${weak.join("; ")}.`);
-  }
-
-  if (p1.length) {
-    resultItems.push(`Критические зоны: ${p1.slice(0, 3).map((f) => f.title).join("; ")}${p1.length > 3 ? " и др." : ""}.`);
-  }
-
-  if (ai?.top_problems?.length) {
-    resultItems.push(`Ключевые проблемы: ${ai.top_problems.slice(0, 3).join("; ")}.`);
-  }
-
+  const moneyLossItems: string[] = [];
   if (fin) {
     const loss = getLossBreakdown(fin.cost_of_inaction_year);
-    resultItems.push(
-      `Оценённые потери: ~${Math.round(loss.daily).toLocaleString("ru-RU")} ₽/день, ~${Math.round(loss.monthly).toLocaleString("ru-RU")} ₽/мес., ~${Math.round(loss.yearly).toLocaleString("ru-RU")} ₽/год.`,
-      `Потенциальная экономия от автоматизации: ~${Math.round(fin.automation_saving_base).toLocaleString("ru-RU")} ₽ за период, ROI ${Math.round(fin.roi * 100)}%, окупаемость ~${fin.payback_months.toFixed(1)} мес.`
+    const yearlySaving = annualizeAutomationSaving(
+      fin.automation_saving_base,
+      fin.months_in_period
+    );
+    moneyLossItems.push(
+      `Где теряются деньги: заявки, ручной труд, ошибки, время собственника, отчётность.`,
+      `Сколько теряется: ~${Math.round(loss.monthly).toLocaleString("ru-RU")} ₽ в месяц (~${Math.round(loss.yearly).toLocaleString("ru-RU")} ₽ в год).`,
+      `Потенциал экономии при автоматизации: ~${Math.round(yearlySaving).toLocaleString("ru-RU")} ₽ в год.`
     );
   }
 
-  if (ai?.priority_actions?.length) {
-    resultItems.push(
-      `Приоритетные действия: ${ai.priority_actions.slice(0, 3).map((a) => a.title).join("; ")}.`
+  const fixItems: string[] = [];
+  if (p1.length) {
+    fixItems.push(
+      ...p1.slice(0, 4).map(
+        (f) =>
+          `${f.title}${f.impactMoney ? ` — оценка потерь ~${Math.round(f.impactMoney).toLocaleString("ru-RU")} ₽` : ""}`
+      )
     );
+  } else if (ai?.top_problems?.length) {
+    fixItems.push(...ai.top_problems.slice(0, 4));
+  } else {
+    fixItems.push("Устранить узкие места в направлениях с наименьшим баллом (см. оценки по блокам).");
   }
+
+  const effectItems =
+    ai?.priority_actions?.slice(0, 4).map((a) => `${a.title}: ${a.rationale}`) ?? [
+      "Сократить потери на заявках и ручных операциях.",
+      "Повысить прозрачность процессов и контроль KPI.",
+    ];
 
   const intro =
     ai?.global_summary?.split("\n")[0]?.trim() ||
-    `По результатам аудита компании «${data.companyName}» зафиксирован балл ${data.globalScore}/100. Ниже — сводка проделанной работы и ключевые выводы для принятия решений.`;
+    `Аудит «${data.companyName}»: общий балл ${data.globalScore}/100 (${scoreLabel(data.globalScore)} уровень). Ниже — где бизнес теряет деньги, что исправить в первую очередь и какой эффект ожидать.`;
 
   let conclusion =
     data.clientSummary.callToAction ||
-    "Рекомендуем перейти к поэтапному внедрению автоматизации по подготовленной дорожной карте.";
+    "Следующий шаг — запустить внедрение по дорожной карте: от критичных зон к масштабированию автоматизации.";
 
   if (fin && data.globalScore < 60) {
-    conclusion = `Аудит подтверждает существенные потери и неиспользованный потенциал автоматизации. Без изменений бизнес теряет ~${Math.round(getLossBreakdown(fin.cost_of_inaction_year).monthly).toLocaleString("ru-RU")} ₽ ежемесячно. ${conclusion}`;
-  } else if (data.globalScore >= 80) {
-    conclusion = `Бизнес демонстрирует зрелые процессы (${data.globalScore}/100). Следующий шаг — масштабирование лучших практик и усиление контроля KPI. ${conclusion}`;
+    const monthly = getLossBreakdown(fin.cost_of_inaction_year).monthly;
+    conclusion = `Без изменений бизнес теряет ~${Math.round(monthly).toLocaleString("ru-RU")} ₽ ежемесячно. ${conclusion}`;
   }
 
   return {
     intro,
     sections: [
-      { heading: "Выполненные работы", items: workItems },
-      { heading: "Ключевые результаты аудита", items: resultItems },
+      {
+        heading: "Где и сколько теряются деньги",
+        items: moneyLossItems.length
+          ? moneyLossItems
+          : ["Заполните финансовую модель в аудите для расчёта потерь в рублях."],
+      },
+      {
+        heading: "Почему это происходит",
+        items: weak.length
+          ? [
+              `Слабые направления: ${weak.join("; ")}.`,
+              ...(ai?.top_problems?.slice(0, 2).map((p) => `Причина: ${p}`) ?? []),
+            ]
+          : ["См. критические и важные находки в основной части отчёта."],
+      },
+      {
+        heading: "Что исправить в первую очередь",
+        items: fixItems,
+      },
+      {
+        heading: "Ожидаемый эффект",
+        items: effectItems,
+      },
     ],
     conclusion,
   };
@@ -110,7 +119,6 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** HTML для печати (светлая тема) */
 export function buildFinalAuditReportPrintHtml(data: ReportData): string {
   const report = buildFinalAuditReport(data);
   const sectionsHtml = report.sections
@@ -119,19 +127,11 @@ export function buildFinalAuditReportPrintHtml(data: ReportData): string {
         `<div class="far-section"><h3>${esc(s.heading)}</h3><ul>${s.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`
     )
     .join("");
-  return `<p class="far-intro">${esc(report.intro)}</p>${sectionsHtml}<div class="far-conclusion"><strong>Итоговый вывод</strong><p>${esc(report.conclusion)}</p></div>`;
+  return `<p class="far-intro">${esc(report.intro)}</p>${sectionsHtml}<div class="far-conclusion"><strong>Итог</strong><p>${esc(report.conclusion)}</p></div>`;
 }
 
-/** HTML для fillable-отчёта (тёмная тема) */
 export function buildFinalAuditReportFillableHtml(data: ReportData): string {
-  const report = buildFinalAuditReport(data);
-  const sectionsHtml = report.sections
-    .map(
-      (s) =>
-        `<div class="far-section"><h3>${esc(s.heading)}</h3><ul>${s.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`
-    )
-    .join("");
-  return `<p class="far-intro">${esc(report.intro)}</p>${sectionsHtml}<div class="far-conclusion"><strong>Итоговый вывод</strong><p>${esc(report.conclusion)}</p></div>`;
+  return buildFinalAuditReportPrintHtml(data);
 }
 
 export function buildFinalAuditReportSections(data: ReportData): FinalAuditReport {

@@ -1,6 +1,7 @@
 import { CalculatorInputs, CalculatorResults } from "@/types/calculator";
 import { PeriodMode } from "@/types/audit";
 import { PERIOD_WEEKS, PERIOD_MONTHS, AUTOMATION_COEFFICIENTS } from "@/constants/calculator-defaults";
+import { warnIfCalculatorInvalid } from "./validate";
 
 export function calculateResults(
   inputs: CalculatorInputs,
@@ -8,8 +9,8 @@ export function calculateResults(
 ): CalculatorResults {
   const weeks = PERIOD_WEEKS[periodMode];
   const months = PERIOD_MONTHS[periodMode];
-  /** Заявки и ошибки вводятся «в месяц» — для дневного режима пропорционально уменьшаем */
-  const countScale = periodMode === "day" ? months : 1;
+  /** Заявки и ошибки задаются «в месяц» — масштабируем на выбранный период */
+  const countScale = months;
 
   const lost_revenue =
     inputs.lost_leads_per_period * inputs.avg_check * inputs.conversion_rate * countScale;
@@ -21,17 +22,13 @@ export function calculateResults(
     weeks;
 
   const owner_time_cost =
-    inputs.owner_operational_hours_per_week *
-    inputs.owner_hour_value *
-    weeks;
+    inputs.owner_operational_hours_per_week * inputs.owner_hour_value * weeks;
 
   const error_loss =
     inputs.error_count_per_period * inputs.average_error_cost * countScale;
 
   const reporting_cost =
-    inputs.reporting_hours_per_week *
-    inputs.salary_cost_per_hour *
-    weeks;
+    inputs.reporting_hours_per_week * inputs.salary_cost_per_hour * weeks;
 
   const total_estimated_loss =
     lost_revenue + manual_work_cost + owner_time_cost + error_loss + reporting_cost;
@@ -40,22 +37,10 @@ export function calculateResults(
   const automation_saving_base = total_estimated_loss * AUTOMATION_COEFFICIENTS.base;
   const automation_saving_high = total_estimated_loss * AUTOMATION_COEFFICIENTS.high;
 
-  const roi =
-    inputs.estimated_automation_cost > 0
-      ? (automation_saving_base - inputs.estimated_automation_cost) /
-        inputs.estimated_automation_cost
-      : 0;
-
-  const monthly_saving = automation_saving_base / months;
-  const payback_months =
-    monthly_saving > 0
-      ? inputs.estimated_automation_cost / monthly_saving
-      : 0;
-
   const monthly_loss = total_estimated_loss / months;
   const cost_of_inaction_year = monthly_loss * 12;
 
-  return {
+  const result: CalculatorResults = {
     lost_revenue,
     manual_work_cost,
     owner_time_cost,
@@ -65,10 +50,20 @@ export function calculateResults(
     automation_saving_low,
     automation_saving_base,
     automation_saving_high,
-    roi,
-    payback_months,
     cost_of_inaction_year,
     weeks_in_period: weeks,
     months_in_period: months,
   };
+
+  warnIfCalculatorInvalid(result, `calculateResults:${periodMode}`);
+  return result;
+}
+
+/** Годовая экономия от автоматизации (для отчётов и сводок). */
+export function annualizeAutomationSaving(
+  savingForPeriod: number,
+  monthsInPeriod: number
+): number {
+  if (monthsInPeriod <= 0) return 0;
+  return savingForPeriod * (12 / monthsInPeriod);
 }
