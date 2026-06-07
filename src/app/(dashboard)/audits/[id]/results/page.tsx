@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatCurrency, getScoreColor, getScoreLabel } from "@/lib/utils";
+import { computeGlobalScore } from "@/lib/report/compute-global-score";
 import { BRAND_HEX } from "@/constants/brand";
 import {
   ArrowLeft,
@@ -154,11 +155,7 @@ export default function ResultsPage() {
   if (!audit) return <div className="text-center py-20 text-muted-foreground">Аудит не найден</div>;
 
   const blocks = audit.blocks || [];
-  const scoredBlocks = blocks.filter((b: any) => b.score != null);
-  const globalScore =
-    scoredBlocks.length > 0
-      ? Math.round(scoredBlocks.reduce((s: number, b: any) => s + b.score, 0) / scoredBlocks.length)
-      : 0;
+  const globalScore = computeGlobalScore(blocks.map((b: any) => ({ score: b.score ?? null })));
   const findings = audit.findings || [];
   const p1 = findings.filter((f: any) => f.priority === "p1");
   const p2 = findings.filter((f: any) => f.priority === "p2");

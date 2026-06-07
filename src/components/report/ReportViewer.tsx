@@ -34,7 +34,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { FinalAuditReportBlock } from "@/components/report/FinalAuditReportBlock";
 import { getLossBreakdown } from "@/lib/calculator/loss-periods";
 
 function scoreColorHex(score: number): string {
@@ -462,7 +461,7 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
                 {draft.executiveSummary || cs.overview}
               </p>
             </div>
-            <p className="text-[10px] uppercase tracking-wider text-white/40 mb-3">Что делать для улучшения бизнеса</p>
+            <p className="text-[10px] uppercase tracking-wider text-white/40 mb-3">Ключевые проблемы и точки роста</p>
             <div className="space-y-2 mb-5">
               {cs.steps.map((s, i) => (
                 <div key={s.title} className={cn("flex gap-3 p-3", cardSurface)}>
@@ -488,7 +487,7 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
               </ul>
             </div>
             <div className={cn("p-4 mb-4 border-emerald-500/20 bg-emerald-500/[0.06]", cardSurface)}>
-              <p className="text-[10px] uppercase tracking-wider text-emerald-400/80 mb-1">📈 Ожидаемый результат</p>
+              <p className="text-[10px] uppercase tracking-wider text-emerald-400/80 mb-1">📈 Прогнозируемый эффект</p>
               <p className="text-sm text-white/75">{cs.expectedOutcome}</p>
             </div>
             <div
@@ -498,17 +497,9 @@ export function ReportViewer({ auditId, data }: ReportViewerProps) {
               <p className="text-sm text-white/85 leading-relaxed">{cs.callToAction}</p>
             </div>
             {sectionNoteBlock("client-summary")}
-            <FinalAuditReportBlock data={data} embedded />
           </div>
         );
       }
-      case "final-report":
-        return (
-          <div className="py-4">
-            <FinalAuditReportBlock data={data} />
-            {sectionNoteBlock("final-report")}
-          </div>
-        );
       default:
         return null;
     }

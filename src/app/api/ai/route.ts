@@ -12,9 +12,10 @@ import {
 import { aiGenerationResultSchema, parseAiJsonResponse, generateFallbackSummary } from "@/lib/ai/schema";
 import { AiContext } from "@/types/ai";
 import { PeriodMode } from "@/types/audit";
-import { calculateResults } from "@/lib/calculator/engine";
+import { calculateResults, annualizeAutomationSaving } from "@/lib/calculator/engine";
 import { deriveInputsFromAnswers } from "@/lib/calculator/formulas";
 import { DEFAULT_CALCULATOR_INPUTS } from "@/constants/calculator-defaults";
+import { computeGlobalScore } from "@/lib/report/compute-global-score";
 import { CalculatorInputs } from "@/types/calculator";
 import { AuditAnswerData } from "@/types/audit";
 
@@ -76,9 +77,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const globalScore = audit.blocks.length > 0
-    ? Math.round(audit.blocks.reduce((s, b) => s + (b.score || 0), 0) / audit.blocks.length)
-    : 0;
+  const globalScore = computeGlobalScore(audit.blocks.map((b) => ({ score: b.score })));
+
+  const yearlyAutomationSaving = annualizeAutomationSaving(
+    calcResults.automation_saving_base,
+    calcResults.months_in_period
+  );
 
   const context: AiContext = {
     client: { company: audit.client.companyName, industry: audit.client.industry },
@@ -93,10 +97,7 @@ export async function POST(req: NextRequest) {
     })),
     calculator_summary: {
       total_estimated_loss_period: calcResults.total_estimated_loss,
-      automation_saving_base_year:
-        calcResults.months_in_period > 0
-          ? calcResults.automation_saving_base * (12 / calcResults.months_in_period)
-          : calcResults.automation_saving_base,
+      automation_saving_base_year: yearlyAutomationSaving,
       cost_of_inaction_year: calcResults.cost_of_inaction_year,
     },
     answers_summary: answersSummary,
@@ -131,7 +132,7 @@ export async function POST(req: NextRequest) {
           globalScore,
           topProblems: audit.findings.slice(0, 3).map((f) => f.title),
           totalLoss: calcResults.total_estimated_loss,
-          automationSaving: calcResults.automation_saving_base * (12 / calcResults.months_in_period),
+          automationSaving: yearlyAutomationSaving,
         });
       }
     } catch {
@@ -140,7 +141,7 @@ export async function POST(req: NextRequest) {
         globalScore,
         topProblems: audit.findings.slice(0, 3).map((f) => f.title),
         totalLoss: calcResults.total_estimated_loss,
-        automationSaving: calcResults.automation_saving_base * (12 / calcResults.months_in_period),
+        automationSaving: yearlyAutomationSaving,
       });
     }
   } else {
@@ -149,7 +150,7 @@ export async function POST(req: NextRequest) {
       globalScore,
       topProblems: audit.findings.slice(0, 3).map((f) => f.title),
       totalLoss: calcResults.total_estimated_loss,
-      automationSaving: calcResults.automation_saving_base * (12 / calcResults.months_in_period),
+      automationSaving: yearlyAutomationSaving,
     });
   }
 

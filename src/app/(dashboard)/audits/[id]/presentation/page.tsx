@@ -10,6 +10,7 @@ import { X, ChevronLeft, ChevronRight, Zap, ExternalLink, TrendingDown, ArrowUpR
 import { calculateResults } from "@/lib/calculator/engine";
 import { DEFAULT_CALCULATOR_INPUTS } from "@/constants/calculator-defaults";
 import { buildPresentationSlides, type PresentationSlide } from "@/lib/report/presentation-slides";
+import { REPORT_CTA_URL } from "@/lib/report/report-html-sections";
 import type { AiGenerationResult } from "@/types/ai";
 import { CompactAutomationMapSlide } from "@/components/report/CompactAutomationMapSlide";
 
@@ -46,7 +47,7 @@ export default function PresentationPage() {
           buildPresentationSlides({
             companyName: data.client?.companyName || "Компания",
             date: new Date(data.completedAt || data.createdAt).toLocaleDateString("ru-RU"),
-            blocks: blocks.map((b: any) => ({ title: b.blockTemplate.title, score: b.score || 0 })),
+            blocks: blocks.map((b: any) => ({ title: b.blockTemplate.title, score: b.score ?? null })),
             findings,
             aiResult,
             calcResults,
@@ -225,14 +226,14 @@ export default function PresentationPage() {
                     <div className="flex-1 h-6 bg-white/5 rounded-full overflow-hidden border border-white/5">
                       <motion.div
                         initial={{ width: 0 }}
-                        animate={{ width: `${b.score}%` }}
+                        animate={{ width: `${b.score ?? 0}%` }}
                         transition={{ duration: 0.8, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
                         className="h-full rounded-full"
-                        style={{ backgroundColor: getScoreColorValue(b.score) }}
+                        style={{ backgroundColor: getScoreColorValue(b.score ?? 0) }}
                       />
                     </div>
-                    <span className="text-xl font-bold font-mono w-12 text-right" style={{ color: getScoreColorValue(b.score) }}>
-                      {b.score}
+                    <span className="text-xl font-bold font-mono w-12 text-right" style={{ color: getScoreColorValue(b.score ?? 0) }}>
+                      {b.score ?? 0}
                     </span>
                   </div>
                 ))}
@@ -439,6 +440,51 @@ export default function PresentationPage() {
             </div>
           )}
 
+          {slide.type === "client_summary" && (
+            <div className="w-full max-w-3xl max-h-[80vh] overflow-y-auto pr-2">
+              <h2 className="text-2xl font-semibold mb-6 text-center text-white/60">{slide.title}</h2>
+              <p className="text-base font-semibold text-white/95 mb-4 leading-snug text-center">{slide.content.headline}</p>
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5 mb-6">
+                <p className="text-sm text-white/65 leading-relaxed whitespace-pre-line">{slide.content.overview}</p>
+              </div>
+              <p className="text-xs uppercase tracking-wider text-white/35 mb-3">Ключевые проблемы и точки роста</p>
+              <div className="space-y-2 mb-5">
+                {slide.content.steps.map((s: { emoji: string; title: string; action: string }, i: number) => (
+                  <div key={s.title} className="flex gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-3">
+                    <span className="text-lg shrink-0">{s.emoji}</span>
+                    <div>
+                      <p className="text-sm font-semibold text-white/90">
+                        {i + 1}. {s.title}
+                      </p>
+                      <p className="text-xs text-white/55 mt-0.5">{s.action}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 mb-4">
+                <p className="text-xs uppercase tracking-wider text-white/35 mb-2">⚡ Быстрые победы</p>
+                <ul className="space-y-1">
+                  {slide.content.quickWins.map((w: string) => (
+                    <li key={w} className="text-xs text-white/60 flex gap-2">
+                      <span>💡</span>
+                      <span>{w}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-4 mb-4">
+                <p className="text-xs uppercase tracking-wider text-emerald-400/80 mb-1">📈 Прогнозируемый эффект</p>
+                <p className="text-sm text-white/75">{slide.content.expectedOutcome}</p>
+              </div>
+              <div className="rounded-xl border border-primary/30 bg-primary/10 p-4 text-center">
+                <p className="text-sm text-white/85 leading-relaxed">
+                  <span className="text-white/50">Следующий шаг: </span>
+                  {slide.content.callToAction}
+                </p>
+              </div>
+            </div>
+          )}
+
           {slide.type === "cta" && (
             <div className="text-center max-w-2xl">
               <div className="flex items-center justify-center gap-2 mb-8">
@@ -448,7 +494,7 @@ export default function PresentationPage() {
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-8 tracking-tight">{slide.title}</h2>
               <p className="text-lg text-white/50 leading-relaxed mb-12">{slide.content.text}</p>
               <a
-                href="https://ai-delivery.shop/#contact"
+                href={REPORT_CTA_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-3 rounded-xl bg-primary px-10 py-4 text-primary-foreground font-bold text-lg hover:bg-primary/90 transition-all btn-press shadow-glow"

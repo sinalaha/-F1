@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatCurrency } from "@/lib/utils";
 import { calculateResults } from "@/lib/calculator/engine";
+import { getLossBreakdown } from "@/lib/calculator/loss-periods";
 import { DEFAULT_CALCULATOR_INPUTS, AUTOMATION_COEFFICIENTS, CALCULATOR_INPUT_META } from "@/constants/calculator-defaults";
 import { BRAND_HEX } from "@/constants/brand";
 import { CalculatorInputs, CalculatorResults } from "@/types/calculator";
@@ -237,9 +238,16 @@ export default function CalculatorPage() {
     { label: "Отчётность и согласования", value: r.reporting_cost, color: "text-muted-foreground", pct: totalLoss > 0 ? (r.reporting_cost / totalLoss) * 100 : 0 },
   ] : [];
 
-  const dailyLoss = r ? r.cost_of_inaction_year / 365 : 0;
-  const monthlyLoss = r ? r.cost_of_inaction_year / 12 : 0;
-  const quarterlyLoss = r ? r.cost_of_inaction_year / 4 : 0;
+  const dailyLoss = r ? getLossBreakdown(r.cost_of_inaction_year).daily : 0;
+  const monthlyLoss = r ? getLossBreakdown(r.cost_of_inaction_year).monthly : 0;
+  const quarterlyLoss = r ? getLossBreakdown(r.cost_of_inaction_year).quarterly : 0;
+
+  const periodSavingLabels: Record<PeriodMode, string> = {
+    day: "/день",
+    month: "/мес",
+    quarter: "/квартал",
+    year: "/год",
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -457,8 +465,8 @@ export default function CalculatorPage() {
                         <AnimatedValue value={s.value} />
                       </div>
                       <div className="text-[11px] text-muted-foreground mt-1">
-                        {formatCurrency(s.value / (r.months_in_period || 1))}
-                        {periodMode === "day" ? "/день" : "/мес"}
+                        {formatCurrency(s.value)}
+                        {periodSavingLabels[periodMode]}
                       </div>
                     </div>
                   ))}

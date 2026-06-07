@@ -2,7 +2,9 @@
 import type { AiGenerationResult } from "@/types/ai";
 import type { CalculatorResults } from "@/types/calculator";
 import { buildAutomationRoadmap } from "./automation-roadmap";
-import { buildCompactAutomationMap } from "./automation-map";
+import { buildCompactAutomationMap, buildClientImprovementSummary } from "./automation-map";
+import { computeGlobalScore } from "./compute-global-score";
+import { annualizeAutomationSaving } from "@/lib/calculator/engine";
 import { getLossBreakdown } from "@/lib/calculator/loss-periods";
 
 export interface PresentationSlide {
@@ -15,7 +17,7 @@ export interface PresentationSlide {
 export function buildPresentationSlides(input: {
   companyName: string;
   date: string;
-  blocks: Array<{ title: string; score: number }>;
+  blocks: Array<{ title: string; score: number | null }>;
   findings: Array<{
     priority: string;
     title: string;
@@ -27,10 +29,7 @@ export function buildPresentationSlides(input: {
   aiResult?: AiGenerationResult | null;
   calcResults: CalculatorResults;
 }): PresentationSlide[] {
-  const globalScore =
-    input.blocks.length > 0
-      ? Math.round(input.blocks.reduce((s, b) => s + b.score, 0) / input.blocks.length)
-      : 0;
+  const globalScore = computeGlobalScore(input.blocks);
 
   const slides: PresentationSlide[] = [
     {
@@ -75,7 +74,7 @@ export function buildPresentationSlides(input: {
     title: "Карта автоматизации",
     content: {
       steps: buildCompactAutomationMap({
-        blocks: input.blocks,
+        blocks: input.blocks.map((b) => ({ title: b.title, score: b.score ?? 0 })),
         findings: input.findings.map((f) => ({
           type: f.type ?? "issue",
           title: f.title,
@@ -104,13 +103,32 @@ export function buildPresentationSlides(input: {
     title: "Финансовый эффект",
     content: {
       totalLoss: input.calcResults.total_estimated_loss,
-      savingBaseYear:
-        input.calcResults.months_in_period > 0
-          ? input.calcResults.automation_saving_base * (12 / input.calcResults.months_in_period)
-          : input.calcResults.automation_saving_base,
+      savingBaseYear: annualizeAutomationSaving(
+        input.calcResults.automation_saving_base,
+        input.calcResults.months_in_period
+      ),
       costOfInactionYear: input.calcResults.cost_of_inaction_year,
       lossBreakdown: getLossBreakdown(input.calcResults.cost_of_inaction_year),
     },
+  });
+
+  slides.push({
+    type: "client_summary",
+    title: "Резюме для клиента",
+    content: buildClientImprovementSummary({
+      globalScore,
+      findings: input.findings.map((f) => ({
+        type: f.type ?? "issue",
+        title: f.title,
+        description: f.description,
+        priority: f.priority,
+        impactMoney: f.impactMoney,
+        recommendedActions: f.recommendedActions,
+      })),
+      aiSummary: input.aiResult ?? null,
+      financial: input.calcResults,
+      blocks: input.blocks.map((b) => ({ title: b.title, score: b.score ?? 0 })),
+    }),
   });
 
   slides.push({

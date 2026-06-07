@@ -7,6 +7,7 @@ import type { PeriodMode } from "@/types/audit";
 import type { CalculatorResults } from "@/types/calculator";
 import { buildAutomationRoadmap } from "./automation-roadmap";
 import { buildAutomationMap, buildClientImprovementSummary } from "./automation-map";
+import { computeGlobalScore } from "./compute-global-score";
 import type { ReportData } from "./report-types";
 
 export async function buildReportDataFromAuditId(auditId: string): Promise<ReportData | null> {
@@ -24,10 +25,7 @@ export async function buildReportDataFromAuditId(auditId: string): Promise<Repor
   if (!audit) return null;
 
   const aiSummary = (audit.aiOutputs[0]?.output as unknown as AiGenerationResult | undefined) ?? null;
-  const globalScore =
-    audit.blocks.length > 0
-      ? Math.round(audit.blocks.reduce((s, b) => s + (b.score || 0), 0) / audit.blocks.length)
-      : 0;
+  const globalScore = computeGlobalScore(audit.blocks.map((b) => ({ score: b.score })));
 
   const calcInputs = { ...DEFAULT_CALCULATOR_INPUTS };
   for (const inp of audit.calculatorInputs) {
@@ -105,10 +103,7 @@ export function buildReportDataFromClientPayload(payload: {
   const aiOutput = payload.aiOutputs?.find((o) => o.type === "global_summary" && o.status === "completed");
   const aiSummary = (aiOutput?.output as AiGenerationResult | undefined) ?? null;
   const blocks = payload.blocks || [];
-  const globalScore =
-    blocks.length > 0
-      ? Math.round(blocks.reduce((s, b) => s + (b.score || 0), 0) / blocks.length)
-      : 0;
+  const globalScore = computeGlobalScore(blocks.map((b) => ({ score: b.score ?? null })));
 
   const calcInputs = { ...DEFAULT_CALCULATOR_INPUTS };
   if (Array.isArray(payload.calculatorInputs)) {

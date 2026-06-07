@@ -4,7 +4,8 @@ import { prisma } from "@/lib/db/prisma";
 import { AuditAnswerData } from "@/types/audit";
 import { CalculatorInputs } from "@/types/calculator";
 import { answerKeyFromNumber, hasAnswerData, normalizeAnswersForScoring } from "./answer-keys";
-import { calculateBlockScore, calculateGlobalScore } from "./engine";
+import { calculateBlockScore } from "./engine";
+import { computeGlobalScore } from "@/lib/report/compute-global-score";
 
 export interface ScoringBlockInput {
   id: string;
@@ -59,21 +60,14 @@ export function computeAuditScores(
     allRiskFlags.push(...scoreResult.riskFlags);
   }
 
-  let globalScore = calculateGlobalScore(blockScoresMap);
-
-  if (globalScore === 0) {
-    const answeredScores = blocks
-      .filter((b) =>
-        b.questions.some((q) => hasAnswerData(answers[q.id] ?? answers[answerKeyFromNumber(q.questionNumber)]))
-      )
-      .map((b) => byBlockId[b.id]);
-
-    if (answeredScores.length > 0) {
-      globalScore = Math.round(
-        answeredScores.reduce((sum, score) => sum + score, 0) / answeredScores.length
+  const globalScore = computeGlobalScore(
+    blocks.map((block) => {
+      const hasAnyAnswer = block.questions.some((q) =>
+        hasAnswerData(answers[q.id] ?? answers[answerKeyFromNumber(q.questionNumber)])
       );
-    }
-  }
+      return { score: hasAnyAnswer ? byBlockId[block.id] : null };
+    })
+  );
 
   return {
     globalScore,

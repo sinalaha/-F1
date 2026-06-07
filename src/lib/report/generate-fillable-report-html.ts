@@ -1,16 +1,17 @@
 import { BRAND_HEX } from "@/constants/brand";
 import type { ReportData, ReportEditableDraft, ReportViewerPageId } from "./report-types";
-import type { AutomationMapStep } from "./automation-map";
 import { buildFinancialSectionHtml } from "./financial-html";
-import { buildFinalAuditReportFillableHtml } from "./final-audit-report";
+import { buildCompactAutomationMap } from "./automation-map";
+import {
+  REPORT_CTA_URL,
+  buildAutomationMapPrintHtml,
+  buildClientSummaryPageHtml,
+  escHtml,
+} from "./report-html-sections";
 import { REPORT_PRINT_CSS } from "./print-styles";
 
 function esc(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  return escHtml(s);
 }
 
 function getScoreColor(score: number): string {
@@ -44,43 +45,15 @@ function pageShell(title: string, body: string, noteId: ReportViewerPageId, draf
   </div>`;
 }
 
-function automationMapHtml(steps: AutomationMapStep[]): string {
-  const row1 = steps.slice(0, 4);
-  const row2 = steps.slice(4, 8);
-  const card = (s: AutomationMapStep) =>
-    `<div class="map-step"><span class="map-num">${s.step}</span><div class="map-icon">${s.emoji}</div><div class="map-card"><strong>${esc(s.title)}</strong><small>Результат</small><em>${esc(s.result)}</em><ul>${s.items.map((i) => `<li><span>${i.emoji}</span> ${esc(i.text)}</li>`).join("")}</ul></div></div>`;
-  return `<div class="map-wrap"><div class="map-row">${row1.map(card).join("")}</div><div class="map-curve">↓</div><div class="map-row">${row2.map(card).join("")}</div></div>`;
-}
-
-function clientSummaryHtml(data: ReportData, draft: ReportEditableDraft): string {
-  const cs = data.clientSummary;
-  const overview = draft.executiveSummary || cs.overview;
-  const stepsHtml = cs.steps
-    .map(
-      (s, i) =>
-        `<div class="cs-step"><span class="cs-emoji">${s.emoji}</span><div><strong>${i + 1}. ${esc(s.title)}</strong><p>${esc(s.action)}</p></div></div>`
-    )
-    .join("");
-  const winsHtml = cs.quickWins.map((w) => `<li>💡 ${esc(w)}</li>`).join("");
-  return `<p class="cs-headline">${esc(cs.headline)}</p>
-  <div class="cs-overview">${esc(overview)}</div>
-  <h3 class="cs-sub">Что делать для улучшения бизнеса</h3>
-  ${stepsHtml}
-  <div class="cs-box"><strong>⚡ Быстрые победы</strong><ul>${winsHtml}</ul></div>
-  <div class="cs-outcome"><strong>📈 Ожидаемый результат</strong><p>${esc(cs.expectedOutcome)}</p></div>
-  <div class="cs-cta">${esc(cs.callToAction)}</div>`;
-}
-
 function clientSummaryPageHtml(data: ReportData, draft: ReportEditableDraft): string {
   const note = draft.sectionNotes["client-summary"] ?? "";
+  const cs = data.clientSummary;
+  const overview = draft.executiveSummary || cs.overview;
+  const summaryWithOverview = { ...cs, overview };
   return `<div class="page slide">
     <h2>Резюме для клиента</h2>
-    ${clientSummaryHtml(data, draft)}
+    ${buildClientSummaryPageHtml(summaryWithOverview)}
     ${note ? noteField("note-client-summary", "Дополнения", note) : ""}
-    <div class="final-report-print">
-      <h2 class="final-report-title">Итоговый отчёт о проделанной работе</h2>
-      ${buildFinalAuditReportFillableHtml(data)}
-    </div>
     <footer>Подготовлено AI Delivery · ai-delivery.shop · Конфиденциально</footer>
   </div>`;
 }
@@ -129,6 +102,20 @@ export function generateFillableReportHtml(data: ReportData, draft: ReportEditab
     .join("");
 
   const extraActions = noteField("additional-actions", "Дополнительные действия (заполните сами)", draft.additionalActions);
+
+  const automationMapSteps = buildCompactAutomationMap({
+    blocks: data.blocks,
+    findings: data.findings,
+    globalScore: data.globalScore,
+    aiSummary: data.aiSummary,
+    roadmapItems: data.roadmap.flatMap((s) => s.items),
+  });
+  const automationMapBody = `<p class="muted" style="margin-bottom:10px">8 этапов внедрения — от аудита до контроля KPI</p>${buildAutomationMapPrintHtml(automationMapSteps)}`;
+
+  const ctaText =
+    data.aiSummary?.sales_transition ||
+    data.clientSummary.callToAction ||
+    "Готовы устранить потери и автоматизировать ключевые процессы?";
 
   return `<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Аудит — ${esc(draft.companyName)}</title>
 <style>
@@ -204,17 +191,11 @@ h2{font-size:18px;font-weight:600;margin-bottom:16px;padding-bottom:8px;border-b
 .cs-box ul,.cs-outcome p{margin-top:8px;color:rgba(255,255,255,.6);font-size:11px}
 .cs-box li{margin-bottom:4px}
 .cs-outcome{border-color:rgba(0,208,132,.25);background:rgba(0,208,132,.06)}
-.cs-cta{padding:16px;border-radius:10px;border:1px solid rgba(139,92,246,.35);background:rgba(139,92,246,.12);text-align:center;font-size:13px;color:rgba(255,255,255,.85);box-shadow:0 0 20px rgba(139,92,246,.15)}
-.far-intro{padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:13px;color:rgba(255,255,255,.75);margin-bottom:18px;line-height:1.55}
-.far-section{margin-bottom:16px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.03)}
-.far-section h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.45);margin-bottom:10px}
-.far-section ul{margin:0 0 0 18px;font-size:12px;color:rgba(255,255,255,.65)}
-.far-section li{margin-bottom:6px;line-height:1.45}
-.far-conclusion{margin-top:18px;padding:16px;border-radius:10px;border:1px solid rgba(139,92,246,.35);background:rgba(139,92,246,.1);font-size:13px;color:rgba(255,255,255,.85)}
-.far-conclusion strong{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:${BRAND_HEX.accent};margin-bottom:8px}
-.far-conclusion p{line-height:1.55;margin:0}
-.final-report-print{margin-top:28px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12);page-break-inside:avoid}
-.final-report-title{font-size:16px;font-weight:600;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid ${BRAND_HEX.accent};color:#fff}
+.cs-next{margin-top:8px;font-size:12px;color:rgba(255,255,255,.7)}
+.cta-page{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:70vh}
+.cta-page h2{border:none;padding:0;margin-bottom:12px}
+.cta-page p{max-width:480px;color:rgba(255,255,255,.65);margin:12px auto;font-size:14px;line-height:1.55}
+.cta-btn{display:inline-block;margin-top:20px;padding:14px 36px;background:${BRAND_HEX.accent};color:#fff!important;border-radius:8px;font-weight:700;font-size:15px;text-decoration:none}
 footer{text-align:center;font-size:10px;color:rgba(255,255,255,.3);border-top:1px solid rgba(255,255,255,.08);padding-top:12px;margin-top:28px}
 body{padding-top:56px}
 ${REPORT_PRINT_CSS}
@@ -253,11 +234,19 @@ ${pageShell(
 ${pageShell("Оценки по направлениям", blocksHtml, "blocks", draft)}
 ${pageShell("Критические находки (P1)", p1Html, "findings-critical", draft)}
 ${pageShell("Важные находки (P2)", p2Html, "findings-important", draft)}
-${pageShell("Финансовый эффект", financialHtml, "financial", draft)}
 ${pageShell("Дорожная карта автоматизации", roadmapHtml, "roadmap", draft)}
-${pageShell("Карта автоматизации", automationMapHtml(data.automationMap), "automation-map", draft)}
+${pageShell("Карта автоматизации", automationMapBody, "automation-map", draft)}
 ${pageShell("Приоритетные действия", `${actionsHtml || '<p class="muted">Добавьте действия ниже.</p>'}${extraActions}`, "actions", draft)}
+${pageShell("Финансовый эффект", financialHtml, "financial", draft)}
 ${clientSummaryPageHtml(data, draft)}
+
+<div class="page slide cta-page">
+  <div class="brand"><b>AI</b> DELIVERY</div>
+  <h2>Следующий шаг</h2>
+  <p>${esc(ctaText)}</p>
+  <a href="${esc(REPORT_CTA_URL)}" class="cta-btn">Обсудить внедрение →</a>
+  <footer>Подготовлено AI Delivery · ai-delivery.shop · Конфиденциально</footer>
+</div>
 
 <script>
 function collectDraft(){

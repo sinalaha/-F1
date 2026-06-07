@@ -1,5 +1,6 @@
 import type { AiGenerationResult } from "@/types/ai";
 import type { CalculatorResults } from "@/types/calculator";
+import { annualizeAutomationSaving } from "@/lib/calculator/engine";
 import type { ReportBlock, ReportFinding } from "./report-types";
 
 export interface AutomationMapItem {
@@ -198,10 +199,10 @@ export function buildClientImprovementSummary(params: {
   let expectedOutcome =
     "Снижение потерь, рост конверсии и предсказуемость процессов в течение 2–3 месяцев.";
   if (financial) {
-    const yearlySaving =
-      financial.months_in_period > 0
-        ? financial.automation_saving_base * (12 / financial.months_in_period)
-        : financial.automation_saving_base;
+    const yearlySaving = annualizeAutomationSaving(
+      financial.automation_saving_base,
+      financial.months_in_period
+    );
     const yearlyLoss = financial.cost_of_inaction_year;
     expectedOutcome = `Снижение потерь и рост эффективности: потенциальная экономия ~${Math.round(yearlySaving).toLocaleString("ru-RU")} ₽ в год при текущих оценках потерь ~${Math.round(yearlyLoss).toLocaleString("ru-RU")} ₽/год.`;
   }

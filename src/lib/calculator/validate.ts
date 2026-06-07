@@ -1,4 +1,5 @@
 import type { CalculatorResults } from "@/types/calculator";
+import { AUTOMATION_COEFFICIENTS } from "@/constants/calculator-defaults";
 
 const TOLERANCE = 1;
 
@@ -24,24 +25,28 @@ export function validateCalculatorResults(r: CalculatorResults): string[] {
   assertClose(
     "automation_saving_low",
     r.automation_saving_low,
-    r.total_estimated_loss * 0.15,
+    r.total_estimated_loss * AUTOMATION_COEFFICIENTS.low,
     errors
   );
   assertClose(
     "automation_saving_base",
     r.automation_saving_base,
-    r.total_estimated_loss * 0.3,
+    r.total_estimated_loss * AUTOMATION_COEFFICIENTS.base,
     errors
   );
   assertClose(
     "automation_saving_high",
     r.automation_saving_high,
-    r.total_estimated_loss * 0.45,
+    r.total_estimated_loss * AUTOMATION_COEFFICIENTS.high,
     errors
   );
 
-  const monthlyLoss = r.total_estimated_loss / r.months_in_period;
-  assertClose("cost_of_inaction_year", r.cost_of_inaction_year, monthlyLoss * 12, errors);
+  if (r.months_in_period > 0) {
+    const monthlyLoss = r.total_estimated_loss / r.months_in_period;
+    assertClose("cost_of_inaction_year", r.cost_of_inaction_year, monthlyLoss * 12, errors);
+  } else if (r.cost_of_inaction_year !== 0) {
+    errors.push("cost_of_inaction_year должен быть 0 при months_in_period <= 0");
+  }
 
   if (r.months_in_period <= 0 || r.weeks_in_period <= 0) {
     errors.push("months_in_period и weeks_in_period должны быть > 0");

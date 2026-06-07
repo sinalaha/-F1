@@ -4,6 +4,7 @@ import { authOptions, getSessionUserId } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { Prisma } from "@prisma/client";
 import { v4 as uuid } from "uuid";
+import { computeGlobalScore } from "@/lib/report/compute-global-score";
 
 export async function GET() {
   try {
@@ -27,13 +28,15 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
 
-    const result = audits.map((a) => ({
-      ...a,
-      globalScore:
-        a.blocks.length > 0
-          ? Math.round(a.blocks.reduce((sum, b) => sum + (b.score || 0), 0) / a.blocks.length)
+    const result = audits.map((a) => {
+      const hasScoredBlock = a.blocks.some((b) => b.score != null);
+      return {
+        ...a,
+        globalScore: hasScoredBlock
+          ? computeGlobalScore(a.blocks.map((b) => ({ score: b.score })))
           : null,
-    }));
+      };
+    });
 
     return NextResponse.json(result);
   } catch (e) {

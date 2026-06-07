@@ -38,9 +38,10 @@ export const scoringRules: Record<string, BlockScoringRules> = {
       const scores: number[] = [];
       const q7 = answers["q-07"]?.numericValue;
       if (q7 !== undefined) {
-        if (q7 <= 1) scores.push(90);
-        else if (q7 <= 2) scores.push(70);
-        else if (q7 <= 4) scores.push(50);
+        const weeklyHours = q7 * 5;
+        if (weeklyHours <= 5) scores.push(90);
+        else if (weeklyHours <= 10) scores.push(70);
+        else if (weeklyHours <= 20) scores.push(50);
         else scores.push(25);
       }
       const q10 = answers["q-10"]?.numericValue;

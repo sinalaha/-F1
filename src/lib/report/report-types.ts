@@ -41,8 +41,7 @@ export type ReportViewerPageId =
   | "roadmap"
   | "automation-map"
   | "actions"
-  | "client-summary"
-  | "final-report";
+  | "client-summary";
 
 export interface ReportViewerPage {
   id: ReportViewerPageId;
@@ -57,12 +56,11 @@ export const REPORT_VIEWER_PAGES: ReportViewerPage[] = [
   { id: "blocks", title: "Направления", referenceImage: "/report-slides/03-blocks.png" },
   { id: "findings-critical", title: "Критические находки", referenceImage: "/report-slides/04-findings.png" },
   { id: "findings-important", title: "Важные находки" },
-  { id: "financial", title: "Финансовый эффект" },
   { id: "roadmap", title: "Дорожная карта" },
   { id: "automation-map", title: "Карта автоматизации" },
   { id: "actions", title: "Приоритетные действия" },
+  { id: "financial", title: "Финансовый эффект" },
   { id: "client-summary", title: "Резюме для клиента" },
-  { id: "final-report", title: "Итоговый отчёт" },
 ];
 
 /** Тёмный неоновый градиент: чёрный + фиолетовый + синий */
